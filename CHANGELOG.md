@@ -6,6 +6,29 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### UI wireframe models: all views in web and desktop
+
+*Added*
+
+- Web playground and kUML Desktop (single file, Engineering and Knowledge workspaces) list every screen, variant and dialog of a UI model and show one at a time; until now they showed the first screen only.
+- Download and export names carry the view (`<name>.<view>.svg|png`) when the model has more than one.
+- kUML Desktop: menu *View > UI view* with keyboard shortcuts; layout hints below the preview (web and desktop).
+- `POST /api/render`: request field `artefact`; response fields `artefacts`, `artefactTotal`, `selectedArtefact`, `fileSuffix`, `duplicateKey`, `warnings`.
+
+*Changed*
+
+- The desktop MCP tool `kuml_desktop_render` renders the view chosen in the window (the first screen without a choice) and returns `uiArtefact` and `uiArtefactTotal` for UI models.
+- A Knowledge workspace keeps the last diagram of a document while its current text has an error, and shows the error below it. This applies to all diagram kinds.
+
+*Not included*
+
+- No export of all views at once, no dialog selection in the CLI or `kuml.render`, the choice is not saved. The AI panel preview still shows the first screen. Views beyond 500 are not listed.
+
+*ABI (additions only)*
+
+- `kuml-io-svg`: `UiCatalog`, `UiCatalogEntry`, `UiRendering.catalog`, `renderEntry`, `fileSuffix`.
+- `kuml-render-extracted`: `UiViewOutput`, `ExtractedDiagramRenderer.renderUiView`.
+
 ### Plugin visibility (wave P2)
 
 *Added*

@@ -10,6 +10,7 @@ import dev.kuml.desktop.io.AppSettings
 import dev.kuml.desktop.io.DialogDirs
 import dev.kuml.desktop.io.RecentFiles
 import dev.kuml.desktop.mcp.McpNotice
+import dev.kuml.desktop.preview.UiViewState
 import dev.kuml.desktop.simulation.SimulationSession
 import dev.kuml.desktop.ui.clampSplitFraction
 import dev.kuml.desktop.workspace.OpenWorkspace
@@ -52,6 +53,35 @@ class AppState(
 
     /** Zuletzt erfolgreich gerenderter SVG-String; leer wenn noch kein Render. */
     var lastSvg by mutableStateOf("")
+
+    /** Chosen view of a UI wireframe model (catalog key); `null` = first view. Never persisted. */
+    var uiWantedKey by mutableStateOf<String?>(null)
+
+    /** Bumped when another document replaces the current one; see [RenderInputs.uiDocumentSerial]. */
+    var uiDocumentSerial by mutableIntStateOf(0)
+        private set
+
+    /** View list of [lastSvg]; `null` for every other diagram. Set together with [lastSvg]. */
+    internal var uiView by mutableStateOf<UiViewState?>(null)
+
+    /** Bumped by the menu entry "Focus view list". */
+    internal var uiListFocusSerial by mutableIntStateOf(0)
+
+    /** Moves the keyboard focus back to the editor; installed by `MainWindow`. */
+    internal var uiReturnFocus: (() -> Unit)? = null
+
+    /** Makes the shown view the chosen one, which ends the fallback notice. */
+    internal fun keepShownView() {
+        val view = uiView ?: return
+        val shown = view.info.shownKey ?: return
+        uiWantedKey = shown
+        uiView = view.copy(answeredKey = shown)
+    }
+
+    private fun resetUiSelection() {
+        uiWantedKey = null
+        uiDocumentSerial++
+    }
 
     /** Letzter Render-/Compile-Fehler; null wenn kein Fehler. */
     var lastError by mutableStateOf<String?>(null)
@@ -248,6 +278,8 @@ class AppState(
         file: File,
         content: String,
     ) {
+        // Only another document resets the view choice: an external reload of the same file keeps it.
+        if (currentFile?.absoluteFile?.normalize() != file.absoluteFile.normalize()) resetUiSelection()
         script = content
         savedScript = content
         currentFile = file
@@ -294,6 +326,7 @@ class AppState(
      * before "Neu" was chosen.
      */
     fun newScript() {
+        resetUiSelection()
         script = ""
         savedScript = ""
         currentFile = null

@@ -57,6 +57,57 @@ final class dev.kuml.io.svg.ui/UiArtefact { // dev.kuml.io.svg.ui/UiArtefact|nul
     final fun toString(): kotlin/String // dev.kuml.io.svg.ui/UiArtefact.toString|toString(){}[0]
 }
 
+final class dev.kuml.io.svg.ui/UiCatalog { // dev.kuml.io.svg.ui/UiCatalog|null[0]
+    constructor <init>(kotlin.collections/List<dev.kuml.io.svg.ui/UiCatalogEntry>, kotlin/Int, kotlin/Boolean) // dev.kuml.io.svg.ui/UiCatalog.<init>|<init>(kotlin.collections.List<dev.kuml.io.svg.ui.UiCatalogEntry>;kotlin.Int;kotlin.Boolean){}[0]
+
+    final val duplicateKey // dev.kuml.io.svg.ui/UiCatalog.duplicateKey|{}duplicateKey[0]
+        final fun <get-duplicateKey>(): kotlin/Boolean // dev.kuml.io.svg.ui/UiCatalog.duplicateKey.<get-duplicateKey>|<get-duplicateKey>(){}[0]
+    final val entries // dev.kuml.io.svg.ui/UiCatalog.entries|{}entries[0]
+        final fun <get-entries>(): kotlin.collections/List<dev.kuml.io.svg.ui/UiCatalogEntry> // dev.kuml.io.svg.ui/UiCatalog.entries.<get-entries>|<get-entries>(){}[0]
+    final val total // dev.kuml.io.svg.ui/UiCatalog.total|{}total[0]
+        final fun <get-total>(): kotlin/Int // dev.kuml.io.svg.ui/UiCatalog.total.<get-total>|<get-total>(){}[0]
+
+    final fun component1(): kotlin.collections/List<dev.kuml.io.svg.ui/UiCatalogEntry> // dev.kuml.io.svg.ui/UiCatalog.component1|component1(){}[0]
+    final fun component2(): kotlin/Int // dev.kuml.io.svg.ui/UiCatalog.component2|component2(){}[0]
+    final fun component3(): kotlin/Boolean // dev.kuml.io.svg.ui/UiCatalog.component3|component3(){}[0]
+    final fun copy(kotlin.collections/List<dev.kuml.io.svg.ui/UiCatalogEntry> = ..., kotlin/Int = ..., kotlin/Boolean = ...): dev.kuml.io.svg.ui/UiCatalog // dev.kuml.io.svg.ui/UiCatalog.copy|copy(kotlin.collections.List<dev.kuml.io.svg.ui.UiCatalogEntry>;kotlin.Int;kotlin.Boolean){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.io.svg.ui/UiCatalog.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.io.svg.ui/UiCatalog.hashCode|hashCode(){}[0]
+    final fun resolve(kotlin/String?): dev.kuml.io.svg.ui/UiCatalogEntry? // dev.kuml.io.svg.ui/UiCatalog.resolve|resolve(kotlin.String?){}[0]
+    final fun toString(): kotlin/String // dev.kuml.io.svg.ui/UiCatalog.toString|toString(){}[0]
+}
+
+final class dev.kuml.io.svg.ui/UiCatalogEntry { // dev.kuml.io.svg.ui/UiCatalogEntry|null[0]
+    constructor <init>(kotlin/String, dev.kuml.io.svg.ui/UiArtefactKind, kotlin/String, kotlin/String, kotlin/String?, kotlin/String?, kotlin/String) // dev.kuml.io.svg.ui/UiCatalogEntry.<init>|<init>(kotlin.String;dev.kuml.io.svg.ui.UiArtefactKind;kotlin.String;kotlin.String;kotlin.String?;kotlin.String?;kotlin.String){}[0]
+
+    final val dialogId // dev.kuml.io.svg.ui/UiCatalogEntry.dialogId|{}dialogId[0]
+        final fun <get-dialogId>(): kotlin/String? // dev.kuml.io.svg.ui/UiCatalogEntry.dialogId.<get-dialogId>|<get-dialogId>(){}[0]
+    final val key // dev.kuml.io.svg.ui/UiCatalogEntry.key|{}key[0]
+        final fun <get-key>(): kotlin/String // dev.kuml.io.svg.ui/UiCatalogEntry.key.<get-key>|<get-key>(){}[0]
+    final val kind // dev.kuml.io.svg.ui/UiCatalogEntry.kind|{}kind[0]
+        final fun <get-kind>(): dev.kuml.io.svg.ui/UiArtefactKind // dev.kuml.io.svg.ui/UiCatalogEntry.kind.<get-kind>|<get-kind>(){}[0]
+    final val screenId // dev.kuml.io.svg.ui/UiCatalogEntry.screenId|{}screenId[0]
+        final fun <get-screenId>(): kotlin/String // dev.kuml.io.svg.ui/UiCatalogEntry.screenId.<get-screenId>|<get-screenId>(){}[0]
+    final val screenTitle // dev.kuml.io.svg.ui/UiCatalogEntry.screenTitle|{}screenTitle[0]
+        final fun <get-screenTitle>(): kotlin/String // dev.kuml.io.svg.ui/UiCatalogEntry.screenTitle.<get-screenTitle>|<get-screenTitle>(){}[0]
+    final val title // dev.kuml.io.svg.ui/UiCatalogEntry.title|{}title[0]
+        final fun <get-title>(): kotlin/String // dev.kuml.io.svg.ui/UiCatalogEntry.title.<get-title>|<get-title>(){}[0]
+    final val variantName // dev.kuml.io.svg.ui/UiCatalogEntry.variantName|{}variantName[0]
+        final fun <get-variantName>(): kotlin/String? // dev.kuml.io.svg.ui/UiCatalogEntry.variantName.<get-variantName>|<get-variantName>(){}[0]
+
+    final fun component1(): kotlin/String // dev.kuml.io.svg.ui/UiCatalogEntry.component1|component1(){}[0]
+    final fun component2(): dev.kuml.io.svg.ui/UiArtefactKind // dev.kuml.io.svg.ui/UiCatalogEntry.component2|component2(){}[0]
+    final fun component3(): kotlin/String // dev.kuml.io.svg.ui/UiCatalogEntry.component3|component3(){}[0]
+    final fun component4(): kotlin/String // dev.kuml.io.svg.ui/UiCatalogEntry.component4|component4(){}[0]
+    final fun component5(): kotlin/String? // dev.kuml.io.svg.ui/UiCatalogEntry.component5|component5(){}[0]
+    final fun component6(): kotlin/String? // dev.kuml.io.svg.ui/UiCatalogEntry.component6|component6(){}[0]
+    final fun component7(): kotlin/String // dev.kuml.io.svg.ui/UiCatalogEntry.component7|component7(){}[0]
+    final fun copy(kotlin/String = ..., dev.kuml.io.svg.ui/UiArtefactKind = ..., kotlin/String = ..., kotlin/String = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/String = ...): dev.kuml.io.svg.ui/UiCatalogEntry // dev.kuml.io.svg.ui/UiCatalogEntry.copy|copy(kotlin.String;dev.kuml.io.svg.ui.UiArtefactKind;kotlin.String;kotlin.String;kotlin.String?;kotlin.String?;kotlin.String){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.io.svg.ui/UiCatalogEntry.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.io.svg.ui/UiCatalogEntry.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.io.svg.ui/UiCatalogEntry.toString|toString(){}[0]
+}
+
 final class dev.kuml.io.svg.ui/UiContrastPair { // dev.kuml.io.svg.ui/UiContrastPair|null[0]
     constructor <init>(kotlin/String, kotlin/String, kotlin/String, kotlin/Double) // dev.kuml.io.svg.ui/UiContrastPair.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;kotlin.Double){}[0]
 
@@ -369,7 +420,10 @@ final object dev.kuml.io.svg.ui/UiRendering { // dev.kuml.io.svg.ui/UiRendering|
     final const val MAX_ARTEFACTS // dev.kuml.io.svg.ui/UiRendering.MAX_ARTEFACTS|{}MAX_ARTEFACTS[0]
         final fun <get-MAX_ARTEFACTS>(): kotlin/Int // dev.kuml.io.svg.ui/UiRendering.MAX_ARTEFACTS.<get-MAX_ARTEFACTS>|<get-MAX_ARTEFACTS>(){}[0]
 
+    final fun catalog(dev.kuml.ui/UiModel): dev.kuml.io.svg.ui/UiCatalog // dev.kuml.io.svg.ui/UiRendering.catalog|catalog(dev.kuml.ui.UiModel){}[0]
+    final fun fileSuffix(kotlin/String): kotlin/String // dev.kuml.io.svg.ui/UiRendering.fileSuffix|fileSuffix(kotlin.String){}[0]
     final fun render(dev.kuml.ui/UiModel, dev.kuml.io.svg.ui/UiRenderSelection = ..., dev.kuml.io.svg.ui/UiTheme = ...): dev.kuml.io.svg.ui/UiRenderOutput // dev.kuml.io.svg.ui/UiRendering.render|render(dev.kuml.ui.UiModel;dev.kuml.io.svg.ui.UiRenderSelection;dev.kuml.io.svg.ui.UiTheme){}[0]
+    final fun renderEntry(dev.kuml.ui/UiModel, dev.kuml.io.svg.ui/UiCatalogEntry, kotlin/Int = ..., dev.kuml.io.svg.ui/UiTheme = ...): dev.kuml.io.svg.ui/UiRenderOutput // dev.kuml.io.svg.ui/UiRendering.renderEntry|renderEntry(dev.kuml.ui.UiModel;dev.kuml.io.svg.ui.UiCatalogEntry;kotlin.Int;dev.kuml.io.svg.ui.UiTheme){}[0]
     final fun requireRenderable(dev.kuml.ui/UiModel) // dev.kuml.io.svg.ui/UiRendering.requireRenderable|requireRenderable(dev.kuml.ui.UiModel){}[0]
     final fun sanitize(kotlin/String, kotlin/Int = ...): kotlin/String // dev.kuml.io.svg.ui/UiRendering.sanitize|sanitize(kotlin.String;kotlin.Int){}[0]
     final fun singleSvg(dev.kuml.ui/UiModel, dev.kuml.io.svg.ui/UiRenderSelection = ..., dev.kuml.io.svg.ui/UiTheme = ...): kotlin/Pair<kotlin/String, dev.kuml.io.svg.ui/UiRenderOutput> // dev.kuml.io.svg.ui/UiRendering.singleSvg|singleSvg(dev.kuml.ui.UiModel;dev.kuml.io.svg.ui.UiRenderSelection;dev.kuml.io.svg.ui.UiTheme){}[0]

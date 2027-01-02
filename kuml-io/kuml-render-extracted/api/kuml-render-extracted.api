@@ -20,6 +20,7 @@ public final class dev/kuml/render/ExtractedDiagramRenderer {
 	public final fun latexUnsupportedReason (Ldev/kuml/core/script/ExtractedDiagram;Ljava/lang/String;)Ljava/lang/String;
 	public static synthetic fun latexUnsupportedReason$default (Ldev/kuml/render/ExtractedDiagramRenderer;Ldev/kuml/core/script/ExtractedDiagram;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;
 	public final fun render (Ldev/kuml/core/script/ExtractedDiagram;Ldev/kuml/render/RenderRequest;)Ldev/kuml/render/RenderOutput;
+	public final fun renderUiView (Ldev/kuml/core/script/ExtractedDiagram$Ui;Ljava/lang/String;Ldev/kuml/render/RenderRequest;)Ldev/kuml/render/UiViewOutput;
 	public final fun supportedFormats (Ldev/kuml/core/script/ExtractedDiagram;Ljava/lang/String;)Ljava/util/List;
 	public static synthetic fun supportedFormats$default (Ldev/kuml/render/ExtractedDiagramRenderer;Ldev/kuml/core/script/ExtractedDiagram;Ljava/lang/String;ILjava/lang/Object;)Ljava/util/List;
 }
@@ -177,5 +178,20 @@ public final class dev/kuml/render/RenderUnsupportedException : java/lang/Runtim
 }
 
 public final class dev/kuml/render/RenderUnsupportedException$Companion {
+}
+
+public final class dev/kuml/render/UiViewOutput {
+	public fun <init> (Ldev/kuml/render/RenderOutput;Ldev/kuml/io/svg/ui/UiCatalog;Ldev/kuml/io/svg/ui/UiCatalogEntry;)V
+	public final fun component1 ()Ldev/kuml/render/RenderOutput;
+	public final fun component2 ()Ldev/kuml/io/svg/ui/UiCatalog;
+	public final fun component3 ()Ldev/kuml/io/svg/ui/UiCatalogEntry;
+	public final fun copy (Ldev/kuml/render/RenderOutput;Ldev/kuml/io/svg/ui/UiCatalog;Ldev/kuml/io/svg/ui/UiCatalogEntry;)Ldev/kuml/render/UiViewOutput;
+	public static synthetic fun copy$default (Ldev/kuml/render/UiViewOutput;Ldev/kuml/render/RenderOutput;Ldev/kuml/io/svg/ui/UiCatalog;Ldev/kuml/io/svg/ui/UiCatalogEntry;ILjava/lang/Object;)Ldev/kuml/render/UiViewOutput;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCatalog ()Ldev/kuml/io/svg/ui/UiCatalog;
+	public final fun getOutput ()Ldev/kuml/render/RenderOutput;
+	public final fun getShown ()Ldev/kuml/io/svg/ui/UiCatalogEntry;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 

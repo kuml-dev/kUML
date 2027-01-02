@@ -3,6 +3,8 @@ package dev.kuml.web.render
 import dev.kuml.core.script.ExtractedDiagram
 import dev.kuml.core.script.ScriptEvaluationException
 import dev.kuml.core.script.ScriptEvaluator
+import dev.kuml.io.svg.ui.UiCatalog
+import dev.kuml.io.svg.ui.UiCatalogEntry
 import dev.kuml.io.svg.ui.UiRendering
 import dev.kuml.render.ExtractedDiagramRenderer
 import dev.kuml.render.RenderFormat
@@ -34,11 +36,14 @@ internal sealed class WebRenderResult {
         val latexUnsupportedReason: String? = null,
         // ADR-0019 1d-3a — hints of the UI wireframe renderer (what is not shown, warnings); empty for other diagrams.
         val notes: List<String> = emptyList(),
+        // UI wireframes only: the views of the model and the shown one.
+        val ui: WebUiView? = null,
     ) : WebRenderResult()
 
     data class Png(
         val pngBytes: ByteArray,
         val durationMs: Long,
+        val ui: WebUiView? = null,
     ) : WebRenderResult()
 
     data class Latex(
@@ -50,6 +55,13 @@ internal sealed class WebRenderResult {
         val message: String,
     ) : WebRenderResult()
 }
+
+/** The views of a UI model, the shown one (`null` only for a model without screens) and the layout warnings. */
+internal data class WebUiView(
+    val catalog: UiCatalog,
+    val shown: UiCatalogEntry?,
+    val warnings: List<String>,
+)
 
 /**
  * Orchestrates the kUML render pipeline for the web server.
@@ -84,6 +96,7 @@ internal object WebRenderPipeline {
         standaloneTex: Boolean = false,
         notation: String? = null,
         watermark: Boolean = false,
+        uiArtefact: String? = null,
         evaluator: ScriptEvaluator = WebScriptEvaluation.default,
     ): WebRenderResult {
         val startMs = System.currentTimeMillis()
@@ -106,21 +119,27 @@ internal object WebRenderPipeline {
                         },
                     )
             val durationMs = System.currentTimeMillis() - startMs
+            var view: WebUiView? = null
             val output =
                 try {
-                    ExtractedDiagramRenderer.render(
-                        extracted = extracted,
-                        request =
-                            RenderRequest(
-                                theme = theme,
-                                format = renderFormat,
-                                widthPx = widthPx,
-                                layoutOverride = layoutOverride,
-                                notation = notation,
-                                standaloneTex = standaloneTex,
-                                watermark = watermark,
-                            ),
-                    )
+                    val request =
+                        RenderRequest(
+                            theme = theme,
+                            format = renderFormat,
+                            widthPx = widthPx,
+                            layoutOverride = layoutOverride,
+                            notation = notation,
+                            standaloneTex = standaloneTex,
+                            watermark = watermark,
+                        )
+                    if (extracted is ExtractedDiagram.Ui && renderFormat != RenderFormat.LATEX) {
+                        val result =
+                            ExtractedDiagramRenderer.renderUiView(extracted = extracted, wantedKey = uiArtefact, request = request)
+                        view = WebUiView(catalog = result.catalog, shown = result.shown, warnings = result.output.notes)
+                        result.output
+                    } else {
+                        ExtractedDiagramRenderer.render(extracted = extracted, request = request)
+                    }
                 } catch (e: RenderUnsupportedException) {
                     return WebRenderResult.Error(
                         if (extracted is ExtractedDiagram.Ui && renderFormat == RenderFormat.LATEX) {
@@ -140,7 +159,8 @@ internal object WebRenderPipeline {
                         }
                     val notes =
                         buildList {
-                            addAll(output.notes)
+                            // UI: what else there is is shown by the view list, the warnings travel on their own.
+                            if (view == null) addAll(output.notes)
                             if (extracted is ExtractedDiagram.Ui && themeName != null && themeName != "kuml" && themeName != "wireframe") {
                                 add(
                                     "Theme '${UiRendering.sanitize(
@@ -159,9 +179,10 @@ internal object WebRenderPipeline {
                         latexSupported = reason == null,
                         latexUnsupportedReason = reason,
                         notes = notes,
+                        ui = view,
                     )
                 }
-                is RenderOutput.Png -> WebRenderResult.Png(pngBytes = output.bytes, durationMs = durationMs)
+                is RenderOutput.Png -> WebRenderResult.Png(pngBytes = output.bytes, durationMs = durationMs, ui = view)
                 is RenderOutput.Latex -> WebRenderResult.Latex(tex = output.tex, durationMs = durationMs)
             }
         } catch (e: ScriptEvaluationException) {

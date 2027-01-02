@@ -595,6 +595,35 @@ data class Strings(
                         fitWithShortcuts = "Anpassen (%1\$s0 oder %2\$s)",
                         homeKey = "Pos1",
                         ctrlKey = "Strg+",
+                        uiViews =
+                            UiViewStrings(
+                                menu = "UI-Ansicht",
+                                next = "Nächste Ansicht",
+                                previous = "Vorige Ansicht",
+                                focusList = "Ansichtenliste fokussieren",
+                                keep = "Diese Ansicht behalten",
+                                listLabel = "Ansichten",
+                                heading = "Ansichten · %1\$d von %2\$d",
+                                variantLabel = "Variante: %1\$s (%2\$s)",
+                                dialogLabel = "Dialog: %1\$s (%2\$s)",
+                                variantShort = "Variante: %1\$s",
+                                dialogShort = "Dialog: %1\$s",
+                                updating = "Vorschau wird aktualisiert: %1\$s.",
+                                pendingError =
+                                    "„%1\$s“ wird angezeigt, sobald der Skriptfehler behoben ist. " +
+                                        "Gezeigt und exportiert wird „%2\$s“.",
+                                fallback = "Die gewählte Ansicht ist nicht mehr im Modell. Gezeigt wird %1\$s.",
+                                truncated =
+                                    "Gezeigt werden die ersten 500 von %1\$d Ansichten. Weitere Screens und Varianten: " +
+                                        "\"kuml render --screen\" (mit \"--variant\"). " +
+                                        "Dialoge jenseits der Grenze sind nur nach Aufteilen des Modells sichtbar.",
+                                duplicateFileName =
+                                    "Zwei Varianten ergeben denselben Dateinamen. \"kuml render\" schreibt erst wieder " +
+                                        "alle Bilder, wenn eine umbenannt ist.",
+                                warningsCount = "%1\$d Hinweise",
+                                oneWarning = "1 Hinweis",
+                                moreWarnings = "und %1\$d weitere",
+                            ),
                     ),
                 about =
                     AboutStrings(
@@ -1136,6 +1165,33 @@ data class Strings(
                         fitWithShortcuts = "Fit (%1\$s0 or %2\$s)",
                         homeKey = "Home",
                         ctrlKey = "Ctrl+",
+                        uiViews =
+                            UiViewStrings(
+                                menu = "UI view",
+                                next = "Next view",
+                                previous = "Previous view",
+                                focusList = "Focus view list",
+                                keep = "Keep this view",
+                                listLabel = "Views",
+                                heading = "Views · %1\$d of %2\$d",
+                                variantLabel = "Variant: %1\$s (%2\$s)",
+                                dialogLabel = "Dialog: %1\$s (%2\$s)",
+                                variantShort = "Variant: %1\$s",
+                                dialogShort = "Dialog: %1\$s",
+                                updating = "Updating preview: %1\$s.",
+                                pendingError = "%1\$s will be shown once the script error is fixed. Shown and exported: %2\$s.",
+                                fallback = "The selected view is no longer in the model. Showing %1\$s.",
+                                truncated =
+                                    "Showing the first 500 of %1\$d views. Further screens and variants: " +
+                                        "\"kuml render --screen\" (with \"--variant\"). " +
+                                        "Dialogs beyond the limit are only visible after splitting the model.",
+                                duplicateFileName =
+                                    "Two variants share a file name. \"kuml render\" refuses to write all images " +
+                                        "until one is renamed.",
+                                warningsCount = "%1\$d warnings",
+                                oneWarning = "1 warning",
+                                moreWarnings = "and %1\$d more",
+                            ),
                     ),
                 about =
                     AboutStrings(
@@ -1695,6 +1751,35 @@ data class PreviewViewStrings(
     val homeKey: String,
     // Modifier label on non-macOS platforms, including the trailing "+".
     val ctrlKey: String,
+    // View list of a UI wireframe model; here because Strings is at the JVM limit.
+    val uiViews: UiViewStrings,
+)
+
+/** Texts of the view list of a UI wireframe model and of its menu. */
+data class UiViewStrings(
+    val menu: String,
+    val next: String,
+    val previous: String,
+    val focusList: String,
+    val keep: String,
+    val listLabel: String,
+    // "%1$d of %2$d"
+    val heading: String,
+    // "%1$s" = view title, "%2$s" = screen title
+    val variantLabel: String,
+    val dialogLabel: String,
+    val variantShort: String,
+    val dialogShort: String,
+    val updating: String,
+    // "%1$s" = wanted view, "%2$s" = shown view
+    val pendingError: String,
+    val fallback: String,
+    // "%1$d" = total number of views
+    val truncated: String,
+    val duplicateFileName: String,
+    val warningsCount: String,
+    val oneWarning: String,
+    val moreWarnings: String,
 )
 
 /** Persistent hint in the MCP server dialog (see [Strings.mcpHint]); separate class (JVM 255-parameter limit). */

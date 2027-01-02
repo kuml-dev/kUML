@@ -44,6 +44,17 @@ Then open http://localhost:8080 in your browser.
 | Pan an oversized diagram. Draggable class diagram nodes and links are not affected.
 |===
 
+== UI wireframe models
+
+For a UI model with more than one screen, variant or dialog, the playground shows a list of all of them beside the preview
+(above it on narrow screens) and one image at a time. Downloads are named `diagram.<view>.svg` or `.png`. If the chosen view
+is removed from the script, another one is shown and *Keep this view* makes it the choice. Layout hints are listed below the
+preview. The list holds at most 500 views.
+
+In `POST /api/render`, `artefact` names the view to render (the `key` of an entry; unknown keys fall back to the base screen,
+then the first view). The response of a UI model adds `artefacts` (`key`, `kind`, `screenId`, `screenTitle`, `title`),
+`artefactTotal`, `selectedArtefact`, `fileSuffix`, `duplicateKey` and `warnings`.
+
 == API Endpoints
 
 [cols="1,1,3"]

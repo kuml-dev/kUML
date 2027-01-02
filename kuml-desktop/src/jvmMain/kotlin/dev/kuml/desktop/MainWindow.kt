@@ -17,6 +17,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -70,6 +71,8 @@ import dev.kuml.desktop.preview.LatexExportRequest
 import dev.kuml.desktop.preview.LatexMode
 import dev.kuml.desktop.preview.LatexRenderOutcome
 import dev.kuml.desktop.preview.PreviewPane
+import dev.kuml.desktop.preview.UiViewModel
+import dev.kuml.desktop.preview.UiViewNotice
 import dev.kuml.desktop.preview.chooseLatexFile
 import dev.kuml.desktop.preview.exportTarget
 import dev.kuml.desktop.preview.isStandalone
@@ -82,9 +85,12 @@ import dev.kuml.desktop.preview.saveLatex
 import dev.kuml.desktop.preview.saveShownDiagram
 import dev.kuml.desktop.preview.shownSvg
 import dev.kuml.desktop.preview.singleFileSvg
+import dev.kuml.desktop.preview.stepViewKey
+import dev.kuml.desktop.preview.uiViewModel
 import dev.kuml.desktop.render.DesktopRenderController
 import dev.kuml.desktop.render.DesktopRenderPipeline
 import dev.kuml.desktop.render.RenderInputs
+import dev.kuml.desktop.render.UI_VIEW_RENDER_DELAY_MS
 import dev.kuml.desktop.simulation.SimulationSession
 import dev.kuml.desktop.simulation.SimulationStartResult
 import dev.kuml.desktop.simulation.SimulationStatus
@@ -97,12 +103,14 @@ import dev.kuml.desktop.ui.KumlIcons
 import dev.kuml.desktop.ui.LatexDialogState
 import dev.kuml.desktop.ui.LatexExportDialog
 import dev.kuml.desktop.ui.ResizableSplit
+import dev.kuml.desktop.ui.UiViewShortcut
 import dev.kuml.desktop.ui.menu.MenuEntryId
 import dev.kuml.desktop.ui.menu.applySubmenuIcons
 import dev.kuml.desktop.ui.menu.menuIcon
 import dev.kuml.desktop.ui.menu.menuIconToSwing
 import dev.kuml.desktop.ui.platformShortcut
 import dev.kuml.desktop.ui.tooltipStart
+import dev.kuml.desktop.ui.uiViewShortcut
 import dev.kuml.desktop.workspace.EngineeringFileScanner
 import dev.kuml.desktop.workspace.EngineeringWorkspaceScreen
 import dev.kuml.desktop.workspace.KnowledgeWorkspaceScreen
@@ -146,11 +154,15 @@ import javax.swing.JOptionPane
 internal fun renderDelayFor(
     previousScript: String?,
     inputs: RenderInputs,
+    previousArtefact: String? = inputs.uiArtefact,
+    previousSerial: Int = inputs.uiDocumentSerial,
 ): Long =
-    if (previousScript != null && previousScript != inputs.script) {
-        DesktopRenderController.DEFAULT_DEBOUNCE_MS
-    } else {
-        0L
+    when {
+        previousScript == null -> 0L
+        previousScript != inputs.script -> DesktopRenderController.DEFAULT_DEBOUNCE_MS
+        // Only another view of the same document was chosen.
+        previousArtefact != inputs.uiArtefact && previousSerial == inputs.uiDocumentSerial -> UI_VIEW_RENDER_DELAY_MS
+        else -> 0L
     }
 
 /**
@@ -315,12 +327,25 @@ fun FrameWindowScope.MainWindow(
     // new one rather than silently keep driving a stale controller for the rest of the
     // composition's lifetime.
     LaunchedEffect(controller) {
-        var previousScript: String? = null
-        snapshotFlow { RenderInputs(script = state.script, themeName = state.theme, watermark = state.showWatermark) }
-            .distinctUntilChanged()
+        var previous: RenderInputs? = null
+        snapshotFlow {
+            RenderInputs(
+                script = state.script,
+                themeName = state.theme,
+                watermark = state.showWatermark,
+                uiArtefact = state.uiWantedKey,
+                uiDocumentSerial = state.uiDocumentSerial,
+            )
+        }.distinctUntilChanged()
             .collect { inputs ->
-                val delayMs = renderDelayFor(previousScript = previousScript, inputs = inputs)
-                previousScript = inputs.script
+                val delayMs =
+                    renderDelayFor(
+                        previousScript = previous?.script,
+                        inputs = inputs,
+                        previousArtefact = previous?.uiArtefact,
+                        previousSerial = previous?.uiDocumentSerial ?: inputs.uiDocumentSerial,
+                    )
+                previous = inputs
                 controller.scheduleRender(inputs = inputs, delayMs = delayMs)
             }
     }
@@ -412,7 +437,17 @@ fun FrameWindowScope.MainWindow(
                     ),
             )
         val baseName = FileMenu.exportBaseName(if (knowledge != null) knowledge.state.selected?.file else state.currentFile)
-        val target = exportTarget(format = format, svg = svg, baseName = baseName) ?: return
+        // The suffix follows the image that is shown, not the choice (which may still be rendering).
+        val suffix =
+            when {
+                knowledge != null ->
+                    knowledge.state.docUi
+                        ?.info
+                        ?.fileSuffix
+                state.simulation == null || state.simulationPreviewFallback -> state.uiView?.info?.fileSuffix
+                else -> null
+            }
+        val target = exportTarget(format = format, svg = svg, baseName = baseName, suffix = suffix) ?: return
         val result =
             saveShownDiagram(
                 parent = windowHandle,
@@ -722,6 +757,36 @@ fun FrameWindowScope.MainWindow(
         }
     }
     LaunchedEffect(state.script) { state.statusNotice = null }
+    SideEffect { state.uiReturnFocus = { editorActions?.endFind?.invoke() } }
+
+    // The view list of the active surface (UI wireframe models), for the menu "View > UI view".
+    val knowledgeViews = (state.openWorkspace as? OpenWorkspace.Knowledge)?.state
+    val uiViews =
+        if (knowledgeViews != null) {
+            uiViewModel(
+                view = knowledgeViews.docUi,
+                wantedKey = knowledgeViews.uiWantedKey,
+                hasError = knowledgeViews.docError != null,
+            )
+        } else if (state.viewMode != AppState.ViewMode.SOURCE && state.simulation == null) {
+            uiViewModel(
+                view = state.uiView,
+                wantedKey = state.uiWantedKey,
+                hasError = state.lastError != null,
+                currentSerial = state.uiDocumentSerial,
+            )
+        } else {
+            UiViewModel()
+        }
+
+    fun stepUiView(delta: Int) {
+        if (knowledgeViews != null) {
+            stepViewKey(view = knowledgeViews.docUi, wantedKey = knowledgeViews.uiWantedKey, delta = delta)
+                ?.let { knowledgeViews.uiWantedKey = it }
+        } else {
+            stepViewKey(view = state.uiView, wantedKey = state.uiWantedKey, delta = delta)?.let { state.uiWantedKey = it }
+        }
+    }
 
     MenuBar {
         Menu(strings.menuFile) {
@@ -1028,6 +1093,36 @@ fun FrameWindowScope.MainWindow(
                         selected = state.viewMode == AppState.ViewMode.DIAGRAM,
                         shortcut = platformShortcut(key = Key.Three),
                         onClick = { state.viewMode = AppState.ViewMode.DIAGRAM },
+                    )
+                }
+            }
+            if (uiViews.visible) {
+                Menu(strings.previewView.uiViews.menu) {
+                    Item(
+                        strings.previewView.uiViews.next,
+                        enabled = uiViews.canNext,
+                        shortcut = uiViewShortcut(action = UiViewShortcut.NEXT),
+                        onClick = { stepUiView(1) },
+                    )
+                    Item(
+                        strings.previewView.uiViews.previous,
+                        enabled = uiViews.canPrevious,
+                        shortcut = uiViewShortcut(action = UiViewShortcut.PREVIOUS),
+                        onClick = { stepUiView(-1) },
+                    )
+                    Item(
+                        strings.previewView.uiViews.focusList,
+                        shortcut = uiViewShortcut(action = UiViewShortcut.FOCUS_LIST),
+                        onClick = {
+                            if (knowledgeViews != null) knowledgeViews.uiListFocusSerial++ else state.uiListFocusSerial++
+                        },
+                    )
+                    Item(
+                        strings.previewView.uiViews.keep,
+                        enabled = uiViews.notice == UiViewNotice.FALLBACK,
+                        onClick = {
+                            if (knowledgeViews != null) knowledgeViews.keepShownView() else state.keepShownView()
+                        },
                     )
                 }
             }

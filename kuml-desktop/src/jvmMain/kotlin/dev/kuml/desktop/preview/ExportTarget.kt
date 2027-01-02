@@ -114,11 +114,15 @@ fun shownSvg(
 
 private val FORBIDDEN_FILENAME_CHARS = Regex("""[/\\:*?"<>|\u0000-\u001F]""")
 
-/** [baseName] is the file name without extension (see [FileMenu.exportBaseName]); `null` when there is no SVG. */
+/**
+ * [baseName] is the file name without extension (see [FileMenu.exportBaseName]); `null` when there is no SVG.
+ * [suffix] names the shown view of a UI wireframe model (`<base>.<suffix>.<ext>`), see `UiViewInfo.fileSuffix`.
+ */
 fun exportTarget(
     format: ImageFormat,
     svg: String?,
     baseName: String?,
+    suffix: String? = null,
 ): ExportTarget? {
     if (svg.isNullOrBlank()) return null
     val cleaned =
@@ -129,7 +133,8 @@ fun exportTarget(
             .trim()
             .trim('.')
     val base = cleaned.ifEmpty { "diagram" }
-    return ExportTarget(format = format, suggestedFileName = "$base.${format.ext}", svg = svg)
+    val name = if (suffix.isNullOrEmpty()) base else "$base.$suffix"
+    return ExportTarget(format = format, suggestedFileName = "$name.${format.ext}", svg = svg)
 }
 
 private const val PNG_MIN_WIDTH = 800

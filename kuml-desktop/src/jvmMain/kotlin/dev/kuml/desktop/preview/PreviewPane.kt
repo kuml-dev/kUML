@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -77,8 +78,9 @@ fun PreviewPane(
     // What the canvas currently shows and which base SVG Batik failed to build/render (never retried).
     var choice by remember { mutableStateOf<PreviewChoice>(PreviewChoice.Empty) }
     var failedBase by remember { mutableStateOf<String?>(null) }
-    // (svg, dynamic) of the document currently loaded into the canvas; avoids pointless re-swaps.
-    val loaded = remember { arrayOfNulls<Pair<String, Boolean>>(1) }
+    // (svg, dynamic, view key) of the document currently loaded into the canvas; avoids pointless re-swaps.
+    val loaded = remember { arrayOfNulls<Triple<String, Boolean, String?>>(1) }
+    val shownViewKey = state.uiView?.info?.shownKey
 
     // Genau EIN Dokument pro Sitzung (Spez. C12): während einer laufenden Simulation ist das Dokument
     // konstant (baseSvg), spätere state.lastSvg-Renders (Editor weiter getippt) lassen das Preview in Ruhe
@@ -112,7 +114,7 @@ fun PreviewPane(
         }
     }
 
-    LaunchedEffect(session, baseSvgNow, state.lastSvg, failedBase) {
+    LaunchedEffect(session, baseSvgNow, state.lastSvg, shownViewKey, failedBase) {
         val sessionActive = session != null
         val current = choice
         // A running simulation keeps its frozen document; later editor renders do not touch it.
@@ -120,6 +122,8 @@ fun PreviewPane(
             return@LaunchedEffect
         }
         val lastSvg = state.lastSvg
+        // Read together with lastSvg, before parsing suspends.
+        val lastViewKey = state.uiView?.info?.shownKey
         val baseDoc =
             if (sessionActive && !baseSvgNow.isNullOrBlank() && failedBase != baseSvgNow) {
                 withContext(Dispatchers.IO) { parseSvg(baseSvgNow) }
@@ -162,9 +166,20 @@ fun PreviewPane(
         choice = next
         val svg = next.svgOrNull() ?: return@LaunchedEffect
         val dynamic = next is PreviewChoice.Simulation
-        if (loaded[0] == svg to dynamic) return@LaunchedEffect
-        loaded[0] = svg to dynamic
+        val viewKey = if (dynamic) null else lastViewKey
+        val previous = loaded[0]
+        val document = Triple(svg, dynamic, viewKey)
+        if (previous == document) return@LaunchedEffect
+        loaded[0] = document
         SwingUtilities.invokeLater {
+            val navigation = canvas.getClientProperty(PREVIEW_NAV_KEY) as? PreviewNavigation
+            if (previous != null && previous.first == svg && previous.second == dynamic) {
+                // Another view with the identical image: no new document, only fit.
+                navigation?.fit?.invoke()
+                return@invokeLater
+            }
+            // Another view starts fitted; typing in the same view keeps zoom and pan.
+            if (previous != null && previous.third != viewKey) navigation?.fitNextDocument?.invoke()
             documentReady = false
             patcher.resetBaseline()
             // Batik builds NO UpdateManager at all for a static (AUTODETECT + script-free SVG)
@@ -206,11 +221,35 @@ fun PreviewPane(
                 fallbackHint = choice is PreviewChoice.FallbackStatic,
             )
         }
-        Row(Modifier.fillMaxSize()) {
-            SwingPanel(
-                factory = { canvas },
-                modifier = Modifier.weight(1f).fillMaxSize(),
+        val views =
+            uiViewModel(
+                view = state.uiView,
+                wantedKey = state.uiWantedKey,
+                hasError = state.lastError != null,
+                currentSerial = state.uiDocumentSerial,
             )
+        Row(Modifier.weight(1f).fillMaxWidth()) {
+            ViewListLayout(
+                listVisible = views.visible && session == null,
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                list = {
+                    UiViewList(
+                        model = views,
+                        strings = strings.previewView.uiViews,
+                        focusSerial = state.uiListFocusSerial,
+                        onChoose = { state.uiWantedKey = it },
+                        onKeep = {
+                            state.keepShownView()
+                            if (views.total <= 1) state.uiReturnFocus?.invoke()
+                        },
+                    )
+                },
+            ) {
+                SwingPanel(
+                    factory = { canvas },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
             if (session != null) {
                 if (session.inspectorVisible) {
                     SimulationSidePanel(session = session, strings = strings, modifier = Modifier.fillMaxHeight())
@@ -223,6 +262,7 @@ fun PreviewPane(
                 }
             }
         }
+        if (session == null) UiWarningsStrip(warnings = views.warnings, strings = strings.previewView.uiViews)
     }
 }
 

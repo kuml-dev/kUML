@@ -139,6 +139,7 @@ internal object DesktopRenderPipeline {
         script: String,
         themeName: String,
         watermark: Boolean = false,
+        uiArtefact: String? = null,
     ): DesktopRenderResult {
         return try {
             val ctx =
@@ -147,7 +148,7 @@ internal object DesktopRenderPipeline {
                     is PipelineContext.Ready -> evaluated
                 }
             val extracted = ctx.extracted
-            if (extracted is ExtractedDiagram.Ui) return renderUi(extracted = extracted, theme = ctx.theme)
+            if (extracted is ExtractedDiagram.Ui) return renderUi(extracted = extracted, theme = ctx.theme, uiArtefact = uiArtefact)
             // The collector gathers the notes the diagram declared but did not draw (KUML-NOTE-W002). Preparing AND
             // drawing run inside: the IBD re-layout for notes only happens while drawing.
             val (rendered, undrawn) =
@@ -209,16 +210,25 @@ internal object DesktopRenderPipeline {
 
     /**
      * UI wireframe preview (ADR-0019 wave 1d-3a): validation errors become an error result (the message of the
-     * `RenderUnsupportedException`), otherwise the first screen is shown; the notes (what is not shown) and the
-     * layout/renderer warnings go to the warnings panel. The UML theme does not apply; there is no LaTeX export and
-     * no simulation.
+     * `RenderUnsupportedException`), otherwise exactly one view is shown: [uiArtefact] (a catalog key), else the base
+     * screen of that key, else the first screen. The catalog of all views and the layout warnings go to
+     * [DesktopRenderResult.Svg.ui]. The UML theme does not apply; there is no LaTeX export and no simulation.
      */
     private fun renderUi(
         extracted: ExtractedDiagram.Ui,
         theme: KumlTheme,
+        uiArtefact: String?,
     ): DesktopRenderResult {
-        val out = ExtractedDiagramRenderer.render(extracted = extracted, request = RenderRequest(theme = theme)) as RenderOutput.Svg
-        return DesktopRenderResult.Svg(svg = out.svg, simulatable = false, latexCapable = false, warnings = out.notes)
+        val view =
+            ExtractedDiagramRenderer.renderUiView(extracted = extracted, wantedKey = uiArtefact, request = RenderRequest(theme = theme))
+        val out = view.output as RenderOutput.Svg
+        return DesktopRenderResult.Svg(
+            svg = out.svg,
+            simulatable = false,
+            latexCapable = false,
+            warnings = out.notes,
+            ui = UiViewInfo(catalog = view.catalog, shownKey = view.shown?.key, warnings = out.notes),
+        )
     }
 
     /**

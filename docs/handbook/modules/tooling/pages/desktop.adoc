@@ -63,7 +63,8 @@ what is on screen:
   fall back to the diagram of another file.
 
 Saving always goes through the file dialog; cancelling writes nothing, and a failure is reported in a message box. The
-suggested file name is the document's name with `.svg` or `.png`.
+suggested file name is the document's name with `.svg` or `.png`; for a UI model with several views it also names the shown
+view, see <<UI views>>.
 
 Image, LaTeX and PDF exports remember their own start directory, separate from the one used by Open, Save As and the workspace dialogs. A remembered directory that no longer exists falls back to the home directory.
 
@@ -161,6 +162,36 @@ the script's state. While you scrub, guard editing is disabled.
 * The event buttons cannot carry a payload; use the event row.
 * The panel width is not remembered between sessions.
 
+== UI views
+
+For a UI wireframe model (`ui(...) { ... }`) with more than one screen, variant or dialog, the preview shows a list of all of
+them and one image at a time. The list is beside the diagram, or above it when the diagram would get narrower than 320 dp. It
+is available in the single-file editor, in Engineering workspaces and in Knowledge workspaces, and hidden during a simulation.
+
+* Click an entry, or focus the list and use *Up*, *Down*, *Home* and *End*. Another view starts fitted to the window; editing
+  the script keeps zoom and pan.
+* The choice survives editing and external reloads of the same document. Opening another document resets it. It is not saved.
+* While the script has an error, the last image and the list stay and the error is shown next to them.
+* If the chosen view is removed from the model, another one is shown and the list says so. *Keep this view* makes the shown
+  view the choice; otherwise the chosen view comes back as soon as the model has it again.
+* Layout hints of the shown view are collapsed to their number below the preview.
+* Saved images are named `<document>.<view>.svg` or `.png` (`login.signin+error.png`) when the model has more than one view,
+  with the same view names as `kuml render`.
+* The list holds at most 500 views.
+* The MCP tool `kuml_desktop_render` renders the chosen view and reports it as `uiArtefact` and `uiArtefactTotal`.
+
+The menu *View > UI view* exists while the list is shown:
+
+[cols="2,2,2"]
+|===
+| Action | macOS | Windows / Linux
+
+| Next view | ⌥⌘↓ | Alt+PageDown
+| Previous view | ⌥⌘↑ | Alt+PageUp
+| Focus view list | ⌥⌘→ | Alt+Home
+| Keep this view (only while the chosen view is missing) | menu only | menu only
+|===
+
 == Validate
 
 The Validate view gives the same findings as `kuml validate` (one shared `ValidationService`): structural
@@ -186,6 +217,7 @@ Menu items carry an icon next to the label; selection lists (theme, language, re
 | Redo | ⇧⌘Z | Ctrl+Shift+Z
 | Find | ⌘F | Ctrl+F
 | View: source / split / diagram | ⌘1 / ⌘2 / ⌘3 | Ctrl+1 / Ctrl+2 / Ctrl+3
+| UI views: next / previous / focus list (see <<UI views>>) | ⌥⌘↓ / ⌥⌘↑ / ⌥⌘→ | Alt+PageDown / Alt+PageUp / Alt+Home
 | Simulate (state machines) | ⌘R | Ctrl+R
 | Show or hide the simulation inspector | ⇧⌘I | Ctrl+Shift+I
 | Send the event in the payload field (simulation) | ⌘↩ | Ctrl+Enter

@@ -6,7 +6,10 @@ import dev.kuml.io.latex.LatexExportSupport
 import dev.kuml.io.latex.LatexRenderOptions
 import dev.kuml.io.png.KumlPngRenderer
 import dev.kuml.io.png.PngRenderOptions
+import dev.kuml.io.svg.ui.UiCatalog
+import dev.kuml.io.svg.ui.UiCatalogEntry
 import dev.kuml.io.svg.ui.UiRenderException
+import dev.kuml.io.svg.ui.UiRenderOutput
 import dev.kuml.io.svg.ui.UiRenderSelection
 import dev.kuml.io.svg.ui.UiRendering
 import dev.kuml.layout.LayoutEngineRegistry
@@ -84,6 +87,13 @@ public sealed interface RenderOutput {
         override val layoutFindings: List<LayoutSpecFinding> = emptyList(),
     ) : RenderOutput
 }
+
+/** One rendered view of a UI model: the image, the catalog of all views and the view that is shown. */
+public data class UiViewOutput(
+    val output: RenderOutput,
+    val catalog: UiCatalog,
+    val shown: UiCatalogEntry?,
+)
 
 /** stderr lines in the `[kuml]` style of the CLI: UI notes/warnings and `layout { }` findings. */
 public fun RenderOutput.diagnosticLines(): List<String> =
@@ -250,24 +260,76 @@ public object ExtractedDiagramRenderer {
     }
 
     /**
+     * UI wireframes for front ends that show one view at a time (web, desktop): renders the view [wantedKey], else
+     * the base screen of that key, else the first view, and returns the catalog of all views. Validation errors stop
+     * the render like in [render]; the notes are only the layout warnings (the front end shows what else there is).
+     *
+     * @throws RenderUnsupportedException for LaTeX and for a model that cannot be rendered
+     */
+    public fun renderUiView(
+        extracted: ExtractedDiagram.Ui,
+        wantedKey: String?,
+        request: RenderRequest,
+    ): UiViewOutput {
+        ensureRegistries()
+        if (request.format == RenderFormat.LATEX) {
+            throw RenderUnsupportedException(
+                code = RenderUnsupportedException.CODE_FORMAT_UNSUPPORTED,
+                message = latexUnsupportedReason(extracted = extracted) ?: "LaTeX export is not available for UI diagrams",
+                validFormats = listOf(RenderFormat.SVG.wireName, RenderFormat.PNG.wireName),
+            )
+        }
+        return mappingUiErrors {
+            UiRendering.requireRenderable(model = extracted.model)
+            val catalog = UiRendering.catalog(model = extracted.model)
+            val shown = catalog.resolve(wantedKey)
+            val (svg, out) =
+                if (shown == null) {
+                    // No screens: same message as before.
+                    UiRendering.singleSvg(model = extracted.model, selection = request.ui)
+                } else {
+                    val view =
+                        UiRendering.renderEntry(
+                            model = extracted.model,
+                            entry = shown,
+                            textScalePercent = request.ui.textScalePercent,
+                        )
+                    view.artefacts[0].svg to view
+                }
+            UiViewOutput(output = uiOutput(svg = svg, out = out, request = request), catalog = catalog, shown = shown)
+        }
+    }
+
+    /**
      * UI wireframes (ADR-0019 1d-3a): validation errors stop the render; one screen is shown and the notes say what
      * is not. The UML theme does not apply to wireframes. All text that reaches the client is sanitized.
      */
     private fun renderUi(
         extracted: ExtractedDiagram.Ui,
         request: RenderRequest,
+    ): RenderOutput =
+        mappingUiErrors {
+            UiRendering.requireRenderable(model = extracted.model)
+            val (svg, out) = UiRendering.singleSvg(model = extracted.model, selection = request.ui)
+            uiOutput(svg = svg, out = out, request = request)
+        }
+
+    private inline fun <T> mappingUiErrors(block: () -> T): T =
+        try {
+            block()
+        } catch (e: UiRenderException) {
+            throw RenderUnsupportedException(
+                code = RenderUnsupportedException.CODE_RENDER_FAILED,
+                message = e.message ?: "UI rendering failed",
+                validFormats = listOf(RenderFormat.SVG.wireName, RenderFormat.PNG.wireName),
+            )
+        }
+
+    private fun uiOutput(
+        svg: String,
+        out: UiRenderOutput,
+        request: RenderRequest,
     ): RenderOutput {
-        val (svg, out) =
-            try {
-                UiRendering.requireRenderable(model = extracted.model)
-                UiRendering.singleSvg(model = extracted.model, selection = request.ui)
-            } catch (e: UiRenderException) {
-                throw RenderUnsupportedException(
-                    code = RenderUnsupportedException.CODE_RENDER_FAILED,
-                    message = e.message ?: "UI rendering failed",
-                    validFormats = listOf(RenderFormat.SVG.wireName, RenderFormat.PNG.wireName),
-                )
-            }
         val warnings = out.warnings.map { "[${it.code}] ${UiRendering.sanitize(text = it.message)}" }
         val notes = out.notes + warnings
         return if (request.format == RenderFormat.PNG) {

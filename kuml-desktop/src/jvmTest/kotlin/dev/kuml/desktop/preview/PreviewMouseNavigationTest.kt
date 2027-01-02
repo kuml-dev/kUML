@@ -386,4 +386,62 @@ class PreviewMouseNavigationTest :
                 onEdt { canvas.dispose() }
             }
         }
+
+        test("another view starts fitted although the same view keeps the zoom") {
+            System.setProperty("java.awt.headless", "true")
+            val canvas = newCanvas()
+
+            fun svg(color: String) =
+                """<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100" viewBox="0 0 200 100">""" +
+                    """<rect x="10" y="10" width="180" height="80" fill="$color"/></svg>"""
+
+            fun load(
+                color: String,
+                otherView: Boolean,
+            ) {
+                val rendered = CountDownLatch(1)
+                var built = false
+                val buildListener =
+                    object : GVTTreeBuilderAdapter() {
+                        override fun gvtBuildCompleted(e: GVTTreeBuilderEvent) {
+                            built = true
+                        }
+                    }
+                val renderListener =
+                    object : GVTTreeRendererAdapter() {
+                        override fun gvtRenderingCompleted(e: GVTTreeRendererEvent) {
+                            if (built) rendered.countDown()
+                        }
+                    }
+                onEdt {
+                    canvas.addGVTTreeBuilderListener(buildListener)
+                    canvas.addGVTTreeRendererListener(renderListener)
+                    if (otherView) (canvas.getClientProperty(PREVIEW_NAV_KEY) as PreviewNavigation).fitNextDocument()
+                    canvas.setSVGDocument(parseSvg(svg(color)))
+                }
+                rendered.await(RENDER_TIMEOUT_SECONDS, TimeUnit.SECONDS) shouldBe true
+                onEdt {
+                    canvas.removeGVTTreeBuilderListener(buildListener)
+                    canvas.removeGVTTreeRendererListener(renderListener)
+                }
+                onEdt { }
+                onEdt { }
+            }
+            try {
+                load(color = "#1d2b4f", otherView = false)
+                val nav = canvas.getClientProperty(PREVIEW_NAV_KEY) as PreviewNavigation
+                onEdt { nav.setTransform(AffineTransform.getTranslateInstance(30.0, -10.0)) }
+                load(color = "#aa0000", otherView = false)
+                onEdt { canvas.renderingTransform.translateX } shouldBe (30.0 plusOrMinus 1e-6)
+                load(color = "#00aa00", otherView = true)
+                onEdt { canvas.renderingTransform.translateX } shouldBe (0.0 plusOrMinus 1e-6)
+                onEdt { canvas.renderingTransform.translateY } shouldBe (0.0 plusOrMinus 1e-6)
+                // The one-shot flag is used up: a zoom made now survives the next document of this view.
+                onEdt { nav.setTransform(AffineTransform.getTranslateInstance(20.0, 5.0)) }
+                load(color = "#123456", otherView = false)
+                onEdt { canvas.renderingTransform.translateX } shouldBe (20.0 plusOrMinus 1e-6)
+            } finally {
+                onEdt { canvas.dispose() }
+            }
+        }
     })

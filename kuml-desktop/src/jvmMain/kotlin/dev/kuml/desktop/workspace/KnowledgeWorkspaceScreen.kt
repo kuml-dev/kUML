@@ -14,7 +14,9 @@ import androidx.compose.ui.unit.dp
 import dev.kuml.desktop.editor.EditorActions
 import dev.kuml.desktop.i18n.Strings
 import dev.kuml.desktop.preview.ImageFormat
+import dev.kuml.desktop.preview.uiViewModel
 import dev.kuml.desktop.render.DesktopRenderController
+import dev.kuml.desktop.render.UI_VIEW_RENDER_DELAY_MS
 import dev.kuml.desktop.ui.ResizableSplit
 import dev.kuml.desktop.ui.SPLIT_DIVIDER_WIDTH
 import dev.kuml.markdown.CodeBlockExtractor
@@ -22,6 +24,7 @@ import dev.kuml.workspace.FrontmatterParser
 import dev.kuml.workspace.OkfType
 import dev.kuml.workspace.OkfWriteResult
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -113,6 +116,16 @@ fun KnowledgeWorkspaceScreen(
             .distinctUntilChanged()
             .debounce(DesktopRenderController.DEFAULT_DEBOUNCE_MS)
             .collect { state.renderCurrentBlock(themeName = themeName, strings = strings, watermark = showWatermark) }
+    }
+
+    // Another view of a UI wireframe model was chosen: render it. Only while the shown image does not answer it.
+    LaunchedEffect(state, state.uiWantedKey, state.docUi?.answeredKey) {
+        val wanted = state.uiWantedKey
+        if (wanted == null || wanted == state.docUi?.answeredKey) return@LaunchedEffect
+        delay(UI_VIEW_RENDER_DELAY_MS)
+        // Not a child of this effect: a further choice must not cancel a render that has superseded the text
+        // render. The newest render wins through the state's own token.
+        scope.launch { state.renderCurrentBlock(themeName = themeName, strings = strings, watermark = showWatermark) }
     }
 
     // Picks up files created, changed or deleted outside the app (editor, git, sync tool).
@@ -212,6 +225,21 @@ fun KnowledgeWorkspaceScreen(
                 strings = strings,
                 modifier = Modifier.fillMaxSize(),
                 onExport = onExportImage,
+                views = uiViewModel(view = state.docUi, wantedKey = state.uiWantedKey, hasError = state.docError != null),
+                focusSerial = state.uiListFocusSerial,
+                onChooseView = { state.uiWantedKey = it },
+                onKeepView = {
+                    state.keepShownView()
+                    if ((
+                            state.docUi
+                                ?.info
+                                ?.catalog
+                                ?.total ?: 0
+                        ) <= 1
+                    ) {
+                        editorActions.value?.endFind?.invoke()
+                    }
+                },
             )
         },
     )

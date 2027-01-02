@@ -1,10 +1,12 @@
 package dev.kuml.desktop.workspace
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.kuml.desktop.i18n.Strings
+import dev.kuml.desktop.preview.UiViewState
 import dev.kuml.desktop.render.DesktopRenderPipeline
 import dev.kuml.desktop.render.DesktopRenderResult
 import dev.kuml.markdown.CodeBlockExtractor
@@ -196,6 +198,44 @@ class WorkspaceState(
     var buffer: String? by mutableStateOf(null)
         private set
 
+    /** View list of [docSvg] for a UI wireframe model; set together with it. */
+    internal var docUi: UiViewState? by mutableStateOf(null)
+        private set
+
+    /** Chosen view of the selected document's UI wireframe model; one choice per open document. */
+    var uiWantedKey: String? by mutableStateOf(null)
+
+    /** Bumped by the menu entry "Focus view list". */
+    internal var uiListFocusSerial: Int by mutableIntStateOf(0)
+
+    /** Makes the shown view the chosen one, which ends the fallback notice. */
+    internal fun keepShownView() {
+        val view = docUi ?: return
+        val shown = view.info.shownKey ?: return
+        uiWantedKey = shown
+        docUi = view.copy(answeredKey = shown)
+    }
+
+    /**
+     * The only place that assigns [selected]. Another document (by relative path) drops the image, the error, the
+     * view list and the choice; a reload of the same document keeps them until its new render arrives.
+     */
+    private fun switchSelected(doc: OkfDocument?) {
+        if (doc?.relativePath != selected?.relativePath) {
+            renderToken++ // a render still running for the previous document must not land in the new one
+            isRendering = false
+            clearRendered()
+        }
+        selected = doc
+    }
+
+    private fun clearRendered() {
+        docSvg = null
+        docError = null
+        docUi = null
+        uiWantedKey = null
+    }
+
     /** The buffer's content at the last successful [select]/[save] — [isDirty]'s comparison baseline. */
     private var savedBuffer: String? by mutableStateOf(null)
 
@@ -278,10 +318,8 @@ class WorkspaceState(
     ) {
         val token = ++selectionToken
         val resolved = documents.find { it.relativePath == doc.relativePath } ?: doc
-        selected = resolved
+        switchSelected(resolved)
         editingState = editModes[resolved.relativePath] ?: false
-        docSvg = null
-        docError = null
         findings = emptyList()
         buffer = null
         savedBuffer = null
@@ -327,7 +365,7 @@ class WorkspaceState(
             return
         }
         if (isDirty) {
-            selected = fresh
+            switchSelected(fresh)
             val onDiskDirty = withContext(ioDispatcher) { runCatching { fresh.file.readText(Charsets.UTF_8) }.getOrNull() }
             if (token == selectionToken && isDirty && onDiskDirty != null) diskConflict = onDiskDirty != savedBuffer
             return
@@ -337,7 +375,7 @@ class WorkspaceState(
         if (onDisk != null && onDisk != savedBuffer) {
             select(doc = fresh, themeName = themeName, strings = strings, watermark = watermark)
         } else {
-            selected = fresh
+            switchSelected(fresh)
         }
     }
 
@@ -345,11 +383,10 @@ class WorkspaceState(
         selectionToken++
         diskConflict = false
         aliasNoticeVisible = false
-        selected = null
+        switchSelected(null)
         buffer = null
         savedBuffer = null
-        docSvg = null
-        docError = null
+        clearRendered()
         findings = emptyList()
     }
 
@@ -588,7 +625,7 @@ class WorkspaceState(
         documents = newDocs
         graphIndex = WorkspaceGraphIndex.build(ws = workspace)
         if (token == selectionToken && selected?.relativePath == relativePath && !isDirty) {
-            selected = reparsed
+            switchSelected(reparsed)
             savedBuffer = content
             buffer = content
             diskConflict = false
@@ -658,21 +695,34 @@ class WorkspaceState(
         // nothing is actually rendering. If this call proceeds past the early returns, it sets
         // `isRendering = true` again below before doing any real work.
         isRendering = false
-        docSvg = null
-        docError = null
 
+        // The last image stays until the new one (or the decision that there is none) is there.
         val currentBuffer = buffer ?: return
-        val block = CodeBlockExtractor.extract(currentBuffer).firstOrNull() ?: return
+        val block = CodeBlockExtractor.extract(currentBuffer).firstOrNull()
+        if (block == null) {
+            clearRendered()
+            return
+        }
+        val wanted = uiWantedKey
 
         isRendering = true
         try {
             val result =
                 withContext(ioDispatcher) {
-                    DesktopRenderPipeline.render(script = block.source, themeName = themeName, watermark = watermark)
+                    DesktopRenderPipeline.render(
+                        script = block.source,
+                        themeName = themeName,
+                        watermark = watermark,
+                        uiArtefact = wanted,
+                    )
                 }
             if (token != renderToken) return // superseded by a newer selection/render
             when (result) {
-                is DesktopRenderResult.Svg -> docSvg = result.svg
+                is DesktopRenderResult.Svg -> {
+                    docSvg = result.svg
+                    docUi = result.ui?.let { UiViewState(info = it, answeredKey = wanted) }
+                    docError = null
+                }
                 is DesktopRenderResult.Error -> docError = result.message
             }
         } catch (e: CancellationException) {
@@ -816,7 +866,7 @@ class WorkspaceState(
             workspace = workspace.copy(documents = newDocs)
             documents = newDocs
             graphIndex = WorkspaceGraphIndex.build(ws = workspace)
-            if (token == selectionToken) selected = reparsed
+            if (token == selectionToken) switchSelected(reparsed)
         } else {
             val rescanned =
                 withContext(ioDispatcher) {
@@ -827,7 +877,7 @@ class WorkspaceState(
                 documents = rescanned.documents.sortedBy { it.relativePath }
                 graphIndex = WorkspaceGraphIndex.build(ws = rescanned)
                 if (token == selectionToken) {
-                    selected = documents.find { it.relativePath == previousRelativePath }
+                    switchSelected(documents.find { it.relativePath == previousRelativePath })
                 }
             }
         }

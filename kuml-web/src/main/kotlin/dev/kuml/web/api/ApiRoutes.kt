@@ -3,6 +3,7 @@ package dev.kuml.web.api
 import dev.kuml.core.model.KumlDiagram
 import dev.kuml.core.script.ExtractedDiagram
 import dev.kuml.core.script.ScriptEvaluator
+import dev.kuml.io.svg.ui.UiRendering
 import dev.kuml.layout.bridge.LayoutHintWriter
 import dev.kuml.uml.dsl.print.UmlModelDslPrinter
 import dev.kuml.web.WebServerConfig
@@ -10,6 +11,7 @@ import dev.kuml.web.layout.LayoutHintService
 import dev.kuml.web.render.WebRenderPipeline
 import dev.kuml.web.render.WebRenderResult
 import dev.kuml.web.render.WebScriptEvaluation
+import dev.kuml.web.render.WebUiView
 import dev.kuml.web.render.toBase64
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
@@ -77,6 +79,7 @@ internal fun Application.configureApiRoutes(
                             standaloneTex = req.standaloneTex,
                             notation = req.notation,
                             watermark = req.watermark,
+                            uiArtefact = req.artefact?.takeIf { it.length <= MAX_ARTEFACT_KEY_LENGTH },
                             evaluator = evaluator,
                         )
                     } ?: return@post call.respond(
@@ -96,14 +99,14 @@ internal fun Application.configureApiRoutes(
                                 latexSupported = result.latexSupported,
                                 latexUnsupportedReason = result.latexUnsupportedReason,
                                 notes = result.notes,
-                            )
+                            ).withUiView(result.ui)
                         is WebRenderResult.Png ->
                             RenderResponse(
                                 ok = true,
                                 format = "png",
                                 pngBase64 = result.pngBytes.toBase64(),
                                 durationMs = result.durationMs,
-                            )
+                            ).withUiView(result.ui)
                         is WebRenderResult.Latex ->
                             RenderResponse(
                                 ok = true,
@@ -176,6 +179,32 @@ internal fun Application.configureApiRoutes(
         }
     }
 }
+
+/** Longer artefact keys are ignored (the catalog never produces keys longer than this). */
+private const val MAX_ARTEFACT_KEY_LENGTH = 300
+
+private fun RenderResponse.withUiView(view: WebUiView?): RenderResponse =
+    if (view == null) {
+        this
+    } else {
+        copy(
+            artefacts =
+                view.catalog.entries.map {
+                    UiArtefactDto(
+                        key = it.key,
+                        kind = it.kind.name.lowercase(),
+                        screenId = UiRendering.sanitize(text = it.screenId, max = 80),
+                        screenTitle = it.screenTitle,
+                        title = it.title,
+                    )
+                },
+            artefactTotal = view.catalog.total,
+            selectedArtefact = view.shown?.key,
+            fileSuffix = view.shown?.let { UiRendering.fileSuffix(it.key) },
+            duplicateKey = view.catalog.duplicateKey,
+            warnings = view.warnings,
+        )
+    }
 
 /**
  * Evaluates [script] and extracts a UML class-diagram [KumlDiagram].

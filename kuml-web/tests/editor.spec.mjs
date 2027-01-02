@@ -494,3 +494,285 @@ test('a narrow window keeps the placeholder and the zoom buttons inside the prev
     expect(box.x + box.width, id).toBeLessThanOrEqual(right);
   }
 });
+
+// ── Views of a UI model (wave U1) ────────────────────────────────────────────
+
+const uiScript = (screens) => `ui(name = "Shop", lang = "en") {\n${screens}\n}`;
+const screen = (id, title = id) => `  screen(title = "${title}", id = "${id}") { text(content = "This is ${id}") }`;
+const THREE = uiScript([screen('home', 'Home'), screen('cart', 'Cart'), screen('pay', 'Pay')].join('\n'));
+
+const viewsOf = (page) => page.getByTestId('views');
+const panelOf = (page) => page.getByTestId('views-panel');
+const noteOf = (page) => page.getByTestId('views-note');
+const markedOption = (page) => viewsOf(page).evaluate((s) => s.value);
+
+async function downloadName(page, selector) {
+  const download = page.waitForEvent('download');
+  await page.locator(selector).click();
+  return (await download).suggestedFilename();
+}
+
+async function watchStatus(page) {
+  await page.evaluate(() => {
+    window.__status = [];
+    const region = document.getElementById('sr-status');
+    new MutationObserver(() => {
+      if (region.textContent) window.__status.push(region.textContent);
+    }).observe(region, { childList: true, characterData: true, subtree: true });
+  });
+  return () => page.evaluate(() => window.__status);
+}
+
+test('a UI model with one screen has no view list', async ({ page }) => {
+  await page.goto('/');
+  await renderScript(page, uiScript(screen('home')));
+  await expect(panelOf(page)).toBeHidden();
+  expect(await downloadName(page, '#download-svg')).toBe('diagram.svg');
+});
+
+test('arrow keys switch the view, which starts at fit, and typing keeps it', async ({ page }) => {
+  await page.goto('/');
+  await renderScript(page, THREE);
+  await expect(viewsOf(page).locator('option')).toHaveCount(3);
+  await expect(page.locator('#views-heading')).toHaveText('Views · 1 of 3');
+  await expect(page.getByRole('listbox', { name: 'Views' })).toBeVisible();
+  const status = await watchStatus(page);
+
+  await page.getByTestId('zoom-in').click();
+  await expect(page.getByTestId('zoom-level')).not.toHaveText(/^Fit/);
+  await viewsOf(page).focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(svgOf(page)).toContainText('This is cart');
+  await expect(page.getByTestId('zoom-level')).toHaveText(/^Fit/);
+  expect(await status()).toContain('Showing Cart, 2 of 3');
+
+  await renderScript(page, `${THREE}\n// edited`);
+  await expect(svgOf(page)).toContainText('This is cart');
+  expect(await downloadName(page, '#download-svg')).toBe('diagram.cart.svg');
+  expect(await downloadName(page, '#download-png')).toBe('diagram.cart.png');
+});
+
+test('a vanished view falls back, is announced once and comes back', async ({ page }) => {
+  await page.goto('/');
+  await renderScript(page, THREE);
+  await viewsOf(page).selectOption('cart');
+  await expect(svgOf(page)).toContainText('This is cart');
+  const status = await watchStatus(page);
+
+  const without = uiScript([screen('home', 'Home'), screen('pay', 'Pay')].join('\n'));
+  await renderScript(page, without);
+  await expect(noteOf(page)).toHaveText('The selected view is no longer in the model. Showing Home.');
+  await renderScript(page, `${without}\n// again`);
+  expect((await status()).filter((t) => t.startsWith('The selected view'))).toHaveLength(1);
+
+  await renderScript(page, THREE);
+  await expect(svgOf(page)).toContainText('This is cart');
+  await expect(noteOf(page)).toBeEmpty();
+  await expect(page.getByTestId('views-keep')).toBeHidden();
+});
+
+test('"Keep this view" ends the fallback, also with a single view left', async ({ page }) => {
+  await page.goto('/');
+  await renderScript(page, THREE);
+  await viewsOf(page).selectOption('cart');
+  await expect(svgOf(page)).toContainText('This is cart');
+
+  await renderScript(page, uiScript(screen('home', 'Home')));
+  const keep = page.getByTestId('views-keep');
+  await expect(keep).toBeVisible();
+  const box = await keep.boundingBox();
+  expect(box.width).toBeGreaterThanOrEqual(24);
+  expect(box.height).toBeGreaterThanOrEqual(24);
+  await keep.focus();
+  await page.keyboard.press('Enter');
+  await expect(panelOf(page)).toBeHidden();
+  await expect(editorOf(page)).toBeFocused();
+
+  await renderScript(page, THREE);
+  await expect(svgOf(page)).toContainText('This is home');
+});
+
+test('choosing a view while the script is broken is kept until it renders', async ({ page }) => {
+  await page.goto('/');
+  await renderScript(page, THREE);
+  // Compiling the broken script can take longer than the default expect timeout on a loaded machine.
+  const failed = page.waitForResponse((r) => r.url().endsWith('/api/render') && r.status() === 422);
+  await setScript(page, `${THREE}\nbroken`);
+  await failed;
+  await expect(page.getByTestId('error-panel')).toBeVisible();
+  await expect(panelOf(page)).toBeVisible();
+
+  await viewsOf(page).selectOption('pay');
+  await expect(noteOf(page)).toHaveText(
+    'Pay will be shown once the script error is fixed. Shown and exported: Home.',
+  );
+  expect(await markedOption(page)).toBe('pay');
+  expect(await downloadName(page, '#download-svg')).toBe('diagram.home.svg');
+  await expect(svgOf(page)).toContainText('This is home');
+
+  await renderScript(page, THREE);
+  await expect(svgOf(page)).toContainText('This is pay');
+  await expect(noteOf(page)).toBeEmpty();
+});
+
+test('quick arrow steps are not lost when answers are slow', async ({ page }) => {
+  await page.goto('/');
+  await renderScript(page, uiScript(['a', 'b', 'c', 'd'].map((id) => screen(id)).join('\n')));
+  const asked = [];
+  await page.route('**/api/render', async (route) => {
+    const body = route.request().postDataJSON();
+    asked.push(body.artefact);
+    // The first switch answers last.
+    await new Promise((resolve) => setTimeout(resolve, asked.length === 1 ? 1500 : 50));
+    await route.continue();
+  });
+  await viewsOf(page).focus();
+  await page.keyboard.press('ArrowDown');
+  await expect.poll(() => asked.length).toBe(1);
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  expect(await markedOption(page)).toBe('d');
+  await expect(svgOf(page)).toContainText('This is d');
+  await page.waitForTimeout(1800);
+  await expect(svgOf(page)).toContainText('This is d');
+  expect(await markedOption(page)).toBe('d');
+  expect(asked.at(-1)).toBe('d');
+});
+
+test('many slow arrow steps send one render at a time and end on the chosen view', async ({ page }) => {
+  await page.goto('/');
+  const ids = Array.from({ length: 12 }, (_, i) => `s${i}`);
+  await renderScript(page, uiScript(ids.map((id) => screen(id)).join('\n')));
+  let running = 0;
+  let most = 0;
+  await page.route('**/api/render', async (route) => {
+    running += 1;
+    most = Math.max(most, running);
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    const response = await route.fetch();
+    running -= 1;
+    await route.fulfill({ response });
+  });
+  await viewsOf(page).focus();
+  for (let i = 1; i < ids.length; i++) {
+    await page.keyboard.press('ArrowDown');
+    // Longer than the 150 ms delay of a view choice.
+    await page.waitForTimeout(200);
+  }
+  await expect(svgOf(page)).toContainText('This is s11', { timeout: 30_000 });
+  expect(most).toBe(1);
+  expect(await markedOption(page)).toBe('s11');
+  await expect(noteOf(page)).toBeEmpty();
+  await expect(page.getByTestId('error-panel')).toBeHidden();
+});
+
+test('a busy server is asked again and is not reported as a script error', async ({ page }) => {
+  await page.goto('/');
+  await renderScript(page, THREE);
+  let refusals = 3;
+  const busy = { status: 503, json: { ok: false, error: 'Server busy, try again later' } };
+  await page.route('**/api/render', (route) => (refusals-- > 0 ? route.fulfill(busy) : route.continue()));
+  await viewsOf(page).selectOption('cart');
+  await expect(svgOf(page)).toContainText('This is cart', { timeout: 30_000 });
+  await expect(noteOf(page)).toBeEmpty();
+  await expect(page.getByTestId('error-panel')).toBeHidden();
+
+  // Busy for good: the retries end, and the note does not blame the script.
+  refusals = Number.POSITIVE_INFINITY;
+  await viewsOf(page).selectOption('pay');
+  await expect(noteOf(page)).toHaveText('Pay could not be rendered. Shown and exported: Cart.', { timeout: 45_000 });
+  await expect(page.getByTestId('error-panel')).toContainText('Server busy');
+});
+
+test('names from the script stay text', async ({ page }) => {
+  await page.goto('/');
+  await renderScript(page, uiScript([screen('x', '<img src=1 onerror=window.__hit=1>'), screen('y', 'Y')].join('\n')));
+  await expect(viewsOf(page).locator('option').first()).toHaveText('<img src=1 onerror=window.__hit=1>');
+  expect(await page.evaluate(() => window.__hit)).toBeUndefined();
+  await expect(panelOf(page).locator('img')).toHaveCount(0);
+});
+
+/** Background and text colour of a rectangle, read from the rendered pixels, as WCAG contrast. */
+async function pixelColors(page, clip) {
+  const png = (await page.screenshot({ clip })).toString('base64');
+  return page.evaluate(async (data) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${data}`;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const context = canvas.getContext('2d');
+    context.drawImage(image, 0, 0);
+    const pixels = context.getImageData(0, 0, image.width, image.height).data;
+    const counts = new Map();
+    for (let i = 0; i < pixels.length; i += 4) {
+      const key = `${pixels[i]},${pixels[i + 1]},${pixels[i + 2]}`;
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    const luminance = (key) => {
+      const [r, g, b] = key
+        .split(',')
+        .map(Number)
+        .map((c) => (c / 255 <= 0.04045 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const contrast = (a, b) => {
+      const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+      return (hi + 0.05) / (lo + 0.05);
+    };
+    const background = [...counts].sort((a, b) => b[1] - a[1])[0][0];
+    // The text colour: the strongest contrast among the colours that are more than stray anti-aliasing.
+    const text = [...counts]
+      .filter(([, n]) => n >= 4)
+      .reduce((best, [key]) => Math.max(best, contrast(key, background)), 1);
+    return { background, text, toPanel: contrast(background, '30,30,46') };
+  }, png);
+}
+
+const rowOf = async (page, selector) => {
+  const box = await page.locator(selector).first().boundingBox();
+  // Only the first line of the box, without its right part (an optgroup box covers its options too).
+  return { x: box.x + 2, y: box.y + 1, width: 90, height: 14 };
+};
+
+test('selected, unselected and group rows of the view list have enough contrast', async ({ page }, testInfo) => {
+  await page.goto('/');
+  await renderScript(page, THREE);
+  const measure = async () => ({
+    selected: await pixelColors(page, await rowOf(page, '#views option[value="home"]')),
+    other: await pixelColors(page, await rowOf(page, '#views option[value="cart"]')),
+    group: await pixelColors(page, await rowOf(page, '#views optgroup')),
+  });
+  await viewsOf(page).focus();
+  const focused = await measure();
+  await editorOf(page).click();
+  const blurred = await measure();
+  testInfo.annotations.push({ type: 'contrast', description: JSON.stringify({ focused, blurred }) });
+  console.log(`view list contrast ${JSON.stringify({ focused, blurred })}`);
+  for (const state of [focused, blurred]) {
+    for (const row of Object.values(state)) expect(row.text).toBeGreaterThanOrEqual(4.5);
+    // The selection itself is visible against the unselected rows.
+    expect(state.selected.toPanel).toBeGreaterThanOrEqual(3);
+  }
+});
+
+test('the view list is readable and moves above the diagram when narrow', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await page.goto('/');
+  await renderScript(page, THREE);
+  await viewsOf(page).focus();
+  await page.screenshot({ path: testInfo.outputPath('views-wide-focus.png') });
+  const wide = await panelOf(page).boundingBox();
+  const preview = await previewOf(page).boundingBox();
+  expect(wide.x + wide.width).toBeLessThanOrEqual(preview.x + 1);
+  await editorOf(page).click();
+  await page.screenshot({ path: testInfo.outputPath('views-wide-blur.png') });
+
+  await page.setViewportSize({ width: 800, height: 700 });
+  const narrow = await panelOf(page).boundingBox();
+  const below = await previewOf(page).boundingBox();
+  expect(narrow.y + narrow.height).toBeLessThanOrEqual(below.y + 1);
+  expect(narrow.height).toBeLessThanOrEqual(141);
+  await page.screenshot({ path: testInfo.outputPath('views-narrow.png') });
+});

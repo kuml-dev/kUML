@@ -319,6 +319,45 @@ public final class dev/kuml/io/svg/ui/UiArtefactKind : java/lang/Enum {
 	public static fun values ()[Ldev/kuml/io/svg/ui/UiArtefactKind;
 }
 
+public final class dev/kuml/io/svg/ui/UiCatalog {
+	public fun <init> (Ljava/util/List;IZ)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()I
+	public final fun component3 ()Z
+	public final fun copy (Ljava/util/List;IZ)Ldev/kuml/io/svg/ui/UiCatalog;
+	public static synthetic fun copy$default (Ldev/kuml/io/svg/ui/UiCatalog;Ljava/util/List;IZILjava/lang/Object;)Ldev/kuml/io/svg/ui/UiCatalog;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDuplicateKey ()Z
+	public final fun getEntries ()Ljava/util/List;
+	public final fun getTotal ()I
+	public fun hashCode ()I
+	public final fun resolve (Ljava/lang/String;)Ldev/kuml/io/svg/ui/UiCatalogEntry;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/io/svg/ui/UiCatalogEntry {
+	public fun <init> (Ljava/lang/String;Ldev/kuml/io/svg/ui/UiArtefactKind;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/kuml/io/svg/ui/UiArtefactKind;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ldev/kuml/io/svg/ui/UiArtefactKind;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/io/svg/ui/UiCatalogEntry;
+	public static synthetic fun copy$default (Ldev/kuml/io/svg/ui/UiCatalogEntry;Ljava/lang/String;Ldev/kuml/io/svg/ui/UiArtefactKind;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/io/svg/ui/UiCatalogEntry;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDialogId ()Ljava/lang/String;
+	public final fun getKey ()Ljava/lang/String;
+	public final fun getKind ()Ldev/kuml/io/svg/ui/UiArtefactKind;
+	public final fun getScreenId ()Ljava/lang/String;
+	public final fun getScreenTitle ()Ljava/lang/String;
+	public final fun getTitle ()Ljava/lang/String;
+	public final fun getVariantName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class dev/kuml/io/svg/ui/UiContrastPair {
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;D)V
 	public final fun component1 ()Ljava/lang/String;
@@ -375,8 +414,12 @@ public final class dev/kuml/io/svg/ui/UiRenderSelection {
 public final class dev/kuml/io/svg/ui/UiRendering {
 	public static final field INSTANCE Ldev/kuml/io/svg/ui/UiRendering;
 	public static final field MAX_ARTEFACTS I
+	public final fun catalog (Ldev/kuml/ui/UiModel;)Ldev/kuml/io/svg/ui/UiCatalog;
+	public final fun fileSuffix (Ljava/lang/String;)Ljava/lang/String;
 	public final fun render (Ldev/kuml/ui/UiModel;Ldev/kuml/io/svg/ui/UiRenderSelection;Ldev/kuml/io/svg/ui/UiTheme;)Ldev/kuml/io/svg/ui/UiRenderOutput;
 	public static synthetic fun render$default (Ldev/kuml/io/svg/ui/UiRendering;Ldev/kuml/ui/UiModel;Ldev/kuml/io/svg/ui/UiRenderSelection;Ldev/kuml/io/svg/ui/UiTheme;ILjava/lang/Object;)Ldev/kuml/io/svg/ui/UiRenderOutput;
+	public final fun renderEntry (Ldev/kuml/ui/UiModel;Ldev/kuml/io/svg/ui/UiCatalogEntry;ILdev/kuml/io/svg/ui/UiTheme;)Ldev/kuml/io/svg/ui/UiRenderOutput;
+	public static synthetic fun renderEntry$default (Ldev/kuml/io/svg/ui/UiRendering;Ldev/kuml/ui/UiModel;Ldev/kuml/io/svg/ui/UiCatalogEntry;ILdev/kuml/io/svg/ui/UiTheme;ILjava/lang/Object;)Ldev/kuml/io/svg/ui/UiRenderOutput;
 	public final fun requireRenderable (Ldev/kuml/ui/UiModel;)V
 	public final fun sanitize (Ljava/lang/String;I)Ljava/lang/String;
 	public static synthetic fun sanitize$default (Ldev/kuml/io/svg/ui/UiRendering;Ljava/lang/String;IILjava/lang/Object;)Ljava/lang/String;

@@ -25,6 +25,32 @@ internal fun platformShortcut(
         KeyShortcut(key = key, ctrl = true, alt = alt, shift = shift)
     }
 
+/** Keyboard actions of the view list of a UI wireframe model. */
+internal enum class UiViewShortcut { NEXT, PREVIOUS, FOCUS_LIST }
+
+/** Cmd+Option+arrows on macOS, Alt+PageDown/PageUp/Home elsewhere (Ctrl+Alt is AltGr there). */
+internal fun uiViewShortcut(
+    action: UiViewShortcut,
+    os: String = System.getProperty("os.name", ""),
+): KeyShortcut =
+    if (isMacOs(os)) {
+        val key =
+            when (action) {
+                UiViewShortcut.NEXT -> Key.DirectionDown
+                UiViewShortcut.PREVIOUS -> Key.DirectionUp
+                UiViewShortcut.FOCUS_LIST -> Key.DirectionRight
+            }
+        platformShortcut(key = key, alt = true, os = os)
+    } else {
+        val key =
+            when (action) {
+                UiViewShortcut.NEXT -> Key.PageDown
+                UiViewShortcut.PREVIOUS -> Key.PageUp
+                UiViewShortcut.FOCUS_LIST -> Key.MoveHome
+            }
+        KeyShortcut(key = key, alt = true)
+    }
+
 /** True for macOS (`os.name` = "Mac OS X"); `Darwin` kernels report the same. */
 internal fun isMacOs(os: String = System.getProperty("os.name", "")): Boolean = os.lowercase().let { "mac" in it || "darwin" in it }
 

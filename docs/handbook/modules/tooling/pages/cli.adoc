@@ -132,8 +132,10 @@ validated first (the rules of `kuml validate`); an error stops the render and no
 * `kuml export` and `kuml generate` do not support UI models yet.
 
 The web renderer, the desktop preview, the `[kuml]` AsciiDoc macro (`screen`, `variant`, `text-scale` attributes), the MCP tool
-`kuml.render` (`screen`, `variant`, `textScale`) and the Gradle task `kumlRender` render UI models too; the first four show one image
-(the first screen unless selected), `kumlRender` writes the files named as above. `kumlValidate` validates UI scripts.
+`kuml.render` (`screen`, `variant`, `textScale`) and the Gradle task `kumlRender` render UI models too. The AsciiDoc macro and
+`kuml.render` show one image (the first screen unless selected). The web renderer and the desktop preview list every screen,
+variant and dialog and show one of them at a time, starting with the first screen (see
+xref:desktop.adoc#_ui_views[UI views]). `kumlRender` writes the files named as above. `kumlValidate` validates UI scripts.
 
 `kuml render` auto-detects the modelling language from the script's return value — UML,
 SysML 2, C4, or BPMN (`bpmnModel { ... }`). For BPMN models it also runs the

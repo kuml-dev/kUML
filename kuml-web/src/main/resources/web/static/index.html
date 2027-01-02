@@ -38,9 +38,21 @@
         <button type="button" id="zoom-in" aria-label="Zoom in" data-testid="zoom-in">+</button>
         <button type="button" id="zoom-fit" aria-label="Fit to width" data-testid="zoom-fit">Fit</button>
       </div>
-      <div id="preview" tabindex="0" role="region" aria-label="Diagram preview" aria-describedby="preview-help"
-           data-testid="kuml-preview"><em>Type a kUML script to preview...</em></div>
+      <div id="preview-body">
+        <div id="views-panel" data-testid="views-panel" hidden>
+          <h2 id="views-heading">Views</h2>
+          <p id="views-note" data-testid="views-note"></p>
+          <button type="button" id="views-keep" data-testid="views-keep" hidden>Keep this view</button>
+          <select id="views" size="2" aria-label="Views" aria-describedby="views-note" data-testid="views"></select>
+        </div>
+        <div id="preview" tabindex="0" role="region" aria-label="Diagram preview" aria-describedby="preview-help"
+             data-testid="kuml-preview"><em>Type a kUML script to preview...</em></div>
+      </div>
       <span id="preview-help" class="sr-only">Press plus or minus to zoom, 0 to fit to width, and arrow keys to scroll.</span>
+      <details id="render-notes" data-testid="render-notes" hidden>
+        <summary></summary>
+        <ul></ul>
+      </details>
       <div id="error-banner" class="hidden" tabindex="0" role="region" aria-label="Error details"
            data-testid="error-panel"></div>
     </div>

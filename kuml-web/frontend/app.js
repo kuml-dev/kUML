@@ -9,6 +9,7 @@ import { defaultKeymap } from '@codemirror/commands';
 import { oneDark } from '@codemirror/theme-one-dark';
 import { createAnnouncer } from './announce.js';
 import { createViewport } from './viewport.js';
+import { createViewList } from './views.js';
 
 // ── DOM refs ─────────────────────────────────────────────────────────────────
 const previewEl = document.getElementById('preview');
@@ -22,6 +23,7 @@ const downloadPngBtn = document.getElementById('download-png');
 const downloadLatexBtn = document.getElementById('download-latex');
 const standaloneToggleEl = document.getElementById('standalone-tex');
 const latexHintEl = document.getElementById('latex-hint');
+const renderNotesEl = document.getElementById('render-notes');
 
 // ── State ─────────────────────────────────────────────────────────────────────
 let lastSvg = null;
@@ -35,6 +37,16 @@ let currentGrid = null; // GridGeometry|null {cols,rows,cellW,cellH,originX,orig
 let dragController = null; // constructed in init(), used by renderSvg()
 // Set when an example is chosen: its first successful render starts at "fit" again.
 let pendingViewReset = false;
+// Only the answer to the newest render request is applied.
+let renderSeq = 0;
+// At most one preview render is in flight: the server has only a few render slots (503 beyond that), and an
+// outdated request keeps its slot until it is done. The newest wish is rendered after the running one.
+let renderInFlight = false;
+// A 503 (slots taken by someone else) is retried a few times before it is shown.
+let busyTimer = null;
+let busyRetries = 0;
+const MAX_BUSY_RETRIES = 20;
+const RENDER_TIMEOUT_MS = 60_000;
 
 // ── Accessibility and view ────────────────────────────────────────────────────
 const announcer = createAnnouncer({
@@ -49,6 +61,38 @@ const viewport = createViewport({
   levelEl: document.getElementById('zoom-level'),
   announce: (text) => announcer.status(text),
 });
+
+const views = createViewList({
+  panelEl: document.getElementById('views-panel'),
+  headingEl: document.getElementById('views-heading'),
+  selectEl: document.getElementById('views'),
+  noteEl: document.getElementById('views-note'),
+  keepBtn: document.getElementById('views-keep'),
+  announce: (text) => announcer.status(text),
+  onChoose: (immediately) => {
+    clearTimeout(debounceTimer);
+    if (immediately) renderSvg();
+    else debounceTimer = setTimeout(renderSvg, 150);
+  },
+  focusEditor: () => editorView.focus(),
+});
+
+// Layout warnings and hints of the renderer, collapsed below the preview.
+function showNotes(notes, warnings) {
+  const all = [...(notes || []), ...(warnings || [])];
+  const list = renderNotesEl.querySelector('ul');
+  renderNotesEl.hidden = all.length === 0;
+  renderNotesEl.querySelector('summary').textContent = all.length === 1 ? '1 warning' : `${all.length} warnings`;
+  const items = all.slice(0, 20);
+  if (all.length > 20) items.push(`and ${all.length - 20} more`);
+  list.replaceChildren(
+    ...items.map((text) => {
+      const item = document.createElement('li');
+      item.textContent = text;
+      return item;
+    }),
+  );
+}
 
 // ── Editor ────────────────────────────────────────────────────────────────────
 const updateListener = EditorView.updateListener.of((update) => {
@@ -90,8 +134,8 @@ function setLatexAvailability(available, reason) {
 }
 
 async function renderSvg() {
-  // Read at the start, so an older request that is still in flight cannot consume the flag.
-  const resetView = pendingViewReset;
+  const seq = ++renderSeq;
+  clearTimeout(busyTimer);
   const script = editorView.state.doc.toString().trim();
   if (!script) {
     previewEl.innerHTML = '<em>Type a kUML script to preview...</em>';
@@ -104,9 +148,26 @@ async function renderSvg() {
     currentNodes = [];
     currentGrid = null;
     dragController?.setDraggable(false);
+    views.hide();
+    showNotes([], []);
     return;
   }
 
+  // The running request starts the newest wish when it is done.
+  if (renderInFlight) return;
+  renderInFlight = true;
+  try {
+    await requestRender(seq, script);
+  } finally {
+    renderInFlight = false;
+    if (seq !== renderSeq) renderSvg();
+  }
+}
+
+async function requestRender(seq, script) {
+  // Read at the start, so a later example choice cannot be consumed by this request.
+  const exampleReset = pendingViewReset;
+  const requested = views.requestKey();
   const theme = themeSelect.value || null;
   const layout = layoutSelect.value || 'auto';
 
@@ -114,17 +175,32 @@ async function renderSvg() {
     const res = await fetch('/api/render', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ script, format: 'svg', theme, layout }),
+      body: JSON.stringify({ script, format: 'svg', theme, layout, artefact: requested }),
+      signal: AbortSignal.timeout(RENDER_TIMEOUT_MS),
     });
+    if (seq !== renderSeq) return;
+    if (res.status === 503 && busyRetries < MAX_BUSY_RETRIES) {
+      busyRetries += 1;
+      busyTimer = setTimeout(renderSvg, Math.min(250 * busyRetries, 2000));
+      return;
+    }
+    busyRetries = 0;
 
     const data = await res.json();
+    if (seq !== renderSeq) return;
 
     if (data.ok && data.svg) {
+      // Switching to another view starts at "fit" again, typing keeps the zoom.
+      const switched = views.shownKey() !== null && views.shownKey() !== (data.selectedArtefact ?? null);
+      const resetView = exampleReset || switched;
       lastSvg = data.svg;
       const snap = viewport.snapshot();
       previewEl.innerHTML = data.svg;
       viewport.afterRender(snap, { resetView });
-      if (resetView) pendingViewReset = false;
+      if (exampleReset) pendingViewReset = false;
+      if (data.artefacts?.length) views.update(data, requested);
+      else views.clear();
+      showNotes(data.notes, data.warnings);
       hideErrorBanner();
       renderTimeEl.textContent = `Rendered in ${data.durationMs}ms`;
       setLatexAvailability(data.latexSupported !== false, data.latexUnsupportedReason);
@@ -133,6 +209,8 @@ async function renderSvg() {
       dragController?.setDraggable(currentGrid !== null);
       if (currentGrid !== null) dragController?.decorate();
     } else {
+      // Only a 422 says that the script itself is at fault.
+      views.renderFailed(res.status === 422);
       showRenderError(data.error || 'Unknown error');
       renderTimeEl.textContent = '';
       setLatexAvailability(false, null);
@@ -141,6 +219,8 @@ async function renderSvg() {
       dragController?.setDraggable(false);
     }
   } catch (err) {
+    if (seq !== renderSeq) return;
+    views.renderFailed(false);
     showRenderError(`Network error: ${err.message}`);
     renderTimeEl.textContent = '';
     currentNodes = [];
@@ -228,6 +308,7 @@ examplesSelect.addEventListener('change', async () => {
     if (res.ok) {
       const source = await res.text();
       pendingViewReset = true; // before dispatch, which schedules the render
+      views.reset();
       editorView.dispatch({
         changes: { from: 0, to: editorView.state.doc.length, insert: source },
       });
@@ -258,11 +339,14 @@ async function loadThemes() {
 themeSelect.addEventListener('change', scheduleRender);
 layoutSelect.addEventListener('change', scheduleRender);
 
+// A UI model with several views writes the shown one into the file name.
+const downloadName = (suffix, extension) => (suffix ? `diagram.${suffix}.${extension}` : `diagram.${extension}`);
+
 // ── SVG Download ──────────────────────────────────────────────────────────────
 downloadSvgBtn.addEventListener('click', () => {
   if (!lastSvg) return;
   const blob = new Blob([lastSvg], { type: 'image/svg+xml' });
-  triggerDownload(blob, 'diagram.svg');
+  triggerDownload(blob, downloadName(views.suffix(), 'svg'));
 });
 
 // ── PNG Download ──────────────────────────────────────────────────────────────
@@ -277,7 +361,7 @@ downloadPngBtn.addEventListener('click', async () => {
     const res = await fetch('/api/render', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ script, format: 'png', theme, layout }),
+      body: JSON.stringify({ script, format: 'png', theme, layout, artefact: views.shownKey() }),
     });
     const data = await res.json();
     if (data.ok && data.pngBase64) {
@@ -285,7 +369,7 @@ downloadPngBtn.addEventListener('click', async () => {
       const bytes = new Uint8Array(binary.length);
       for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
       const blob = new Blob([bytes], { type: 'image/png' });
-      triggerDownload(blob, 'diagram.png');
+      triggerDownload(blob, downloadName(data.artefactTotal > 1 ? data.fileSuffix : null, 'png'));
     } else {
       showActionError(data.error || 'PNG render failed');
     }

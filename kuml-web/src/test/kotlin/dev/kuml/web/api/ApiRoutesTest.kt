@@ -195,4 +195,57 @@ class ApiRoutesTest :
                 body.error shouldNotBe null
             }
         }
+
+        val uiScript =
+            """
+            ui(name = "Shop", lang = "en") {
+                screen(title = "Home", id = "home") { text(content = "Welcome home") }
+                screen(title = "Cart", id = "cart") { text(content = "Your cart") }
+            }
+            """.trimIndent()
+
+        suspend fun io.ktor.client.HttpClient.renderUi(request: RenderRequest): RenderResponse {
+            val response =
+                post("/api/render") {
+                    contentType(ContentType.Application.Json)
+                    setBody(json.encodeToString(request))
+                }
+            response.status shouldBe HttpStatusCode.OK
+            return json.decodeFromString<RenderResponse>(response.bodyAsText())
+        }
+
+        test("POST /api/render lists the views of a UI model and renders the wanted one") {
+            testApplication {
+                application { kumlWebModule() }
+                val body = client.renderUi(RenderRequest(script = uiScript, artefact = "cart"))
+                body.artefacts.map { it.key } shouldBe listOf("home", "cart")
+                body.artefacts.map { it.kind } shouldBe listOf("screen", "screen")
+                body.artefactTotal shouldBe 2
+                body.selectedArtefact shouldBe "cart"
+                body.fileSuffix shouldBe "cart"
+                body.svg!! shouldContain "Your cart"
+
+                val png = client.renderUi(RenderRequest(script = uiScript, format = "png", artefact = "cart"))
+                png.selectedArtefact shouldBe "cart"
+                png.fileSuffix shouldBe "cart"
+            }
+        }
+
+        test("POST /api/render ignores an over-long artefact key") {
+            testApplication {
+                application { kumlWebModule() }
+                val body = client.renderUi(RenderRequest(script = uiScript, artefact = "c".repeat(301)))
+                body.selectedArtefact shouldBe "home"
+            }
+        }
+
+        test("POST /api/render of a non-UI diagram has no view fields") {
+            testApplication {
+                application { kumlWebModule() }
+                val body = client.renderUi(RenderRequest(script = umlScript, artefact = "home"))
+                body.artefacts shouldBe emptyList()
+                body.selectedArtefact shouldBe null
+                body.artefactTotal shouldBe 0
+            }
+        }
     })

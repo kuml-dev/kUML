@@ -25,6 +25,11 @@ public object UiRendering {
     private const val MIN_SCALE = 50
     private const val MAX_SCALE = 400
     private const val MAX_TEXT = 200
+    private const val MAX_TITLE = 80
+    private const val MAX_KEY = 200
+    private const val KEY_PREFIX = 180
+    private const val MAX_SUFFIX = 100
+    private const val SUFFIX_EXTRA = "._+@~-"
 
     /** Renders [model] as selected; see the type description for the two modes. */
     public fun render(
@@ -56,6 +61,100 @@ public object UiRendering {
         val out = render(model = model, selection = effective, theme = theme)
         return out.artefacts[0].svg to out
     }
+
+    /**
+     * The views of [model] for front ends that show one image at a time. No layout is computed; it does not fail
+     * for too many views (the catalog is cut to [MAX_ARTEFACTS]) or for clashing variant names (the keys get
+     * `~2`, `~3` and [UiCatalog.duplicateKey] is set).
+     */
+    public fun catalog(model: UiModel): UiCatalog {
+        val entries = ArrayList<UiCatalogEntry>()
+        val used = HashSet<String>()
+        var duplicate = false
+        for ((index, planned) in plan(model).take(MAX_ARTEFACTS).withIndex()) {
+            var key = catalogKey(raw = planned.key, index = index)
+            if (!used.add(key)) {
+                duplicate = true
+                var n = 2
+                while (!used.add("$key~$n")) n++
+                key = "$key~$n"
+            }
+            val screenTitle = sanitize(text = planned.screen.title, max = MAX_TITLE)
+            val title =
+                when (planned.kind) {
+                    UiArtefactKind.Screen -> screenTitle
+                    UiArtefactKind.Variant -> sanitize(text = planned.variantName.orEmpty(), max = MAX_TITLE)
+                    UiArtefactKind.Dialog -> sanitize(text = planned.screen.dialogs[planned.ordinal].title, max = MAX_TITLE)
+                }
+            entries +=
+                UiCatalogEntry(
+                    key = key,
+                    kind = planned.kind,
+                    screenId = planned.screen.id,
+                    screenTitle = screenTitle,
+                    variantName = planned.variantName,
+                    dialogId = planned.dialogId,
+                    title = title,
+                )
+        }
+        return UiCatalog(entries = entries, total = viewCount(model), duplicateKey = duplicate)
+    }
+
+    /**
+     * Renders exactly the view [entry] of [model]; only the screen of the entry is laid out. The image is the same
+     * as the one [render] writes for this view. The output has one artefact (suffix `null`) and no notes.
+     */
+    public fun renderEntry(
+        model: UiModel,
+        entry: UiCatalogEntry,
+        textScalePercent: Int = 100,
+        theme: UiTheme = UiTheme.Wireframe,
+    ): UiRenderOutput {
+        checkTextScale(textScalePercent)
+        val screen =
+            model.screens.firstOrNull { it.id == entry.screenId }
+                ?: throw UiRenderException("unknown screen '${shown(entry.screenId)}'")
+        val variantName = entry.variantName
+        val effective =
+            if (variantName == null) model else effective(model = model, screenId = screen.id, variantName = variantName)
+        val only = effective.copy(screens = listOf(effective.screens.first { it.id == screen.id }))
+        val result =
+            if (variantName == null) {
+                UiSvgRenderer.render(
+                    model = model,
+                    layout = UiLayout.layout(model = only, textScalePercent = textScalePercent),
+                    theme = theme,
+                )
+            } else {
+                renderModel(model = only, scale = textScalePercent, theme = theme)
+            }
+        val rendered = result.screens.first { it.screenId == screen.id }
+        val svg =
+            if (entry.kind == UiArtefactKind.Dialog) {
+                rendered.dialogs.firstOrNull { it.dialogId == entry.dialogId }?.svg
+                    ?: throw UiRenderException("unknown dialog '${shown(entry.dialogId.orEmpty())}'")
+            } else {
+                rendered.svg
+            }
+        val artefact =
+            UiArtefact(
+                suffix = null,
+                kind = entry.kind,
+                screenId = screen.id,
+                variantName = variantName,
+                dialogId = entry.dialogId,
+                svg = svg,
+            )
+        return UiRenderOutput(artefacts = listOf(artefact), warnings = result.warnings.distinct(), notes = emptyList())
+    }
+
+    /** [key] made safe as part of a file name: anything outside `[A-Za-z0-9._+@~-]` becomes `-`, at most 100 characters. */
+    public fun fileSuffix(key: String): String =
+        buildString {
+            for (c in key.take(MAX_SUFFIX)) {
+                append(if (c in 'a'..'z' || c in 'A'..'Z' || c in '0'..'9' || c in SUFFIX_EXTRA) c else '-')
+            }
+        }
 
     /** All findings of the model rules, the layout rules and the theme rules; never throws for a hostile model. */
     public fun validate(model: UiModel): List<UiDiagnostic> =
@@ -143,13 +242,17 @@ public object UiRendering {
 
     private fun shown(text: String): String = sanitize(text = text, max = MAX_TEXT)
 
+    private fun checkTextScale(percent: Int) {
+        if (percent !in MIN_SCALE..MAX_SCALE) {
+            throw UiRenderException("--text-scale must be between $MIN_SCALE and $MAX_SCALE, got $percent")
+        }
+    }
+
     private fun checkSelection(
         model: UiModel,
         selection: UiRenderSelection,
     ) {
-        if (selection.textScalePercent !in MIN_SCALE..MAX_SCALE) {
-            throw UiRenderException("--text-scale must be between $MIN_SCALE and $MAX_SCALE, got ${selection.textScalePercent}")
-        }
+        checkTextScale(selection.textScalePercent)
         if (model.screens.isEmpty()) throw UiRenderException("The UI model '${shown(model.name)}' has no screens to render")
         val screenId = selection.screenId
         if (selection.variantName != null && screenId == null) {
@@ -230,12 +333,80 @@ public object UiRendering {
         return listOf("Showing $shownWhat. Not shown: ${missing.joinToString()}. Render without --screen to get every image.")
     }
 
+    /** One view of the plan: its raw key (the file suffix of [render]) and what it shows. */
+    private class Planned(
+        val key: String,
+        val kind: UiArtefactKind,
+        val screen: UiScreen,
+        /** Position among the variants or dialogs of the screen. */
+        val ordinal: Int,
+        val variantName: String?,
+        val slug: String?,
+        val dialogId: String?,
+    )
+
+    /** The only enumeration of the views: per screen the screen itself, its variants, its dialogs. */
+    private fun plan(model: UiModel): Sequence<Planned> =
+        sequence {
+            for (screen in model.screens) {
+                yield(
+                    Planned(
+                        key = screen.id,
+                        kind = UiArtefactKind.Screen,
+                        screen = screen,
+                        ordinal = 0,
+                        variantName = null,
+                        slug = null,
+                        dialogId = null,
+                    ),
+                )
+                for ((index, variant) in screen.variants.withIndex()) {
+                    val slug = variantSlug(name = variant.name, index = index)
+                    yield(
+                        Planned(
+                            key = "${screen.id}+$slug",
+                            kind = UiArtefactKind.Variant,
+                            screen = screen,
+                            ordinal = index,
+                            variantName = variant.name,
+                            slug = slug,
+                            dialogId = null,
+                        ),
+                    )
+                }
+                for ((index, dialog) in screen.dialogs.withIndex()) {
+                    val local = dialog.id.removePrefix("${screen.id}.")
+                    yield(
+                        Planned(
+                            key = "${screen.id}@$local",
+                            kind = UiArtefactKind.Dialog,
+                            screen = screen,
+                            ordinal = index,
+                            variantName = null,
+                            slug = null,
+                            dialogId = dialog.id,
+                        ),
+                    )
+                }
+            }
+        }
+
+    private fun viewCount(model: UiModel): Int = model.screens.sumOf { 1 + it.variants.size + it.dialogs.size }
+
+    private fun catalogKey(
+        raw: String,
+        index: Int,
+    ): String {
+        val clean = sanitize(text = raw, max = MAX_KEY + 1)
+        return if (clean.length > MAX_KEY) clean.take(KEY_PREFIX) + "#" + index else clean
+    }
+
     private fun multi(
         model: UiModel,
         selection: UiRenderSelection,
         theme: UiTheme,
     ): UiRenderOutput {
-        val total = model.screens.sumOf { 1 + it.variants.size + it.dialogs.size }
+        val total = viewCount(model)
         if (total > MAX_ARTEFACTS) {
             throw UiRenderException(
                 "The model would produce $total images; the limit is $MAX_ARTEFACTS. Render single screens with --screen.",
@@ -245,53 +416,43 @@ public object UiRendering {
         val base = renderModel(model = model, scale = scale, theme = theme)
         val warnings = ArrayList<UiLayoutWarning>(base.warnings)
         val artefacts = ArrayList<UiArtefact>()
-        for (screen in model.screens) {
+        var slugs = HashMap<String, String>()
+        for (planned in plan(model)) {
+            val screen = planned.screen
             val baseScreen = base.screens.first { it.screenId == screen.id }
+            val svg =
+                when (planned.kind) {
+                    UiArtefactKind.Screen -> {
+                        slugs = HashMap()
+                        baseScreen.svg
+                    }
+                    UiArtefactKind.Variant -> {
+                        val name = checkNotNull(planned.variantName)
+                        val slug = checkNotNull(planned.slug)
+                        val clash = slugs.put(slug, name)
+                        if (clash != null) {
+                            throw UiRenderException(
+                                "variants '${shown(clash)}' and '${shown(name)}' of screen '${shown(screen.id)}' " +
+                                    "give the same file name part '$slug'; rename one of them",
+                            )
+                        }
+                        val eff = effective(model = model, screenId = screen.id, variantName = name)
+                        val only = eff.copy(screens = eff.screens.filter { it.id == screen.id })
+                        val result = renderModel(model = only, scale = scale, theme = theme)
+                        warnings += result.warnings
+                        result.screens.first { it.screenId == screen.id }.svg
+                    }
+                    UiArtefactKind.Dialog -> baseScreen.dialogs[planned.ordinal].svg
+                }
             artefacts +=
                 UiArtefact(
-                    suffix = screen.id,
-                    kind = UiArtefactKind.Screen,
+                    suffix = planned.key,
+                    kind = planned.kind,
                     screenId = screen.id,
-                    variantName = null,
-                    dialogId = null,
-                    svg = baseScreen.svg,
+                    variantName = planned.variantName,
+                    dialogId = if (planned.kind == UiArtefactKind.Dialog) baseScreen.dialogs[planned.ordinal].dialogId else null,
+                    svg = svg,
                 )
-            val slugs = HashMap<String, String>()
-            screen.variants.forEachIndexed { index, variant ->
-                val slug = variantSlug(name = variant.name, index = index)
-                val clash = slugs.put(slug, variant.name)
-                if (clash != null) {
-                    throw UiRenderException(
-                        "variants '${shown(clash)}' and '${shown(variant.name)}' of screen '${shown(screen.id)}' " +
-                            "give the same file name part '$slug'; rename one of them",
-                    )
-                }
-                val eff = effective(model = model, screenId = screen.id, variantName = variant.name)
-                val only = eff.copy(screens = eff.screens.filter { it.id == screen.id })
-                val result = renderModel(model = only, scale = scale, theme = theme)
-                warnings += result.warnings
-                artefacts +=
-                    UiArtefact(
-                        suffix = "${screen.id}+$slug",
-                        kind = UiArtefactKind.Variant,
-                        screenId = screen.id,
-                        variantName = variant.name,
-                        dialogId = null,
-                        svg = result.screens.first { it.screenId == screen.id }.svg,
-                    )
-            }
-            for (dialog in baseScreen.dialogs) {
-                val local = dialog.dialogId.removePrefix("${screen.id}.")
-                artefacts +=
-                    UiArtefact(
-                        suffix = "${screen.id}@$local",
-                        kind = UiArtefactKind.Dialog,
-                        screenId = screen.id,
-                        variantName = null,
-                        dialogId = dialog.dialogId,
-                        svg = dialog.svg,
-                    )
-            }
         }
         return UiRenderOutput(artefacts = artefacts, warnings = warnings.distinct(), notes = emptyList())
     }

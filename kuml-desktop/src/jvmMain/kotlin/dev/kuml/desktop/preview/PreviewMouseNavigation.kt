@@ -46,6 +46,8 @@ internal class PreviewNavigation(
     val fit: () -> Unit,
     val actualSize: () -> Unit,
     val center: () -> Unit,
+    /** Call directly before loading a DIFFERENT view: the next document starts fitted instead of keeping the zoom. */
+    val fitNextDocument: () -> Unit = fit,
 )
 
 /** Client-property key under which [createPreviewCanvas] stores the canvas' [PreviewNavigation]. */
@@ -190,6 +192,7 @@ internal fun createPreviewCanvas(onDocumentFailed: (String) -> Unit = {}): JSVGC
         var transformBeforeDocument = AffineTransform()
         var clampedForDocument = false
         var fitPending = false
+        var fitNext = false
 
         fun viewport(): Pair<Double, Double> = canvas.width.toDouble() to canvas.height.toDouble()
 
@@ -213,6 +216,12 @@ internal fun createPreviewCanvas(onDocumentFailed: (String) -> Unit = {}): JSVGC
             if (t != current()) canvas.renderingTransform = t
         }
 
+        fun fitView() {
+            lastView = PreviewLastView.Fit
+            canvas.resetRenderingTransform()
+            apply(clamp(current()))
+        }
+
         val navigation =
             PreviewNavigation(
                 transform = { current() },
@@ -220,11 +229,7 @@ internal fun createPreviewCanvas(onDocumentFailed: (String) -> Unit = {}): JSVGC
                     lastView = PreviewLastView.Free
                     apply(clamp(it))
                 },
-                fit = {
-                    lastView = PreviewLastView.Fit
-                    canvas.resetRenderingTransform()
-                    apply(clamp(current()))
-                },
+                fit = { fitView() },
                 actualSize = {
                     lastView = PreviewLastView.ActualSize
                     val bounds = content()
@@ -244,6 +249,13 @@ internal fun createPreviewCanvas(onDocumentFailed: (String) -> Unit = {}): JSVGC
                             ),
                         )
                     }
+                },
+                fitNextDocument = {
+                    fitView()
+                    // A still pending settle of the previous document must not bring its zoom back.
+                    viewBeforeDocument = PreviewLastView.Fit
+                    fitPending = false
+                    fitNext = true
                 },
             )
         canvas.putClientProperty(PREVIEW_NAV_KEY, navigation)
@@ -303,7 +315,8 @@ internal fun createPreviewCanvas(onDocumentFailed: (String) -> Unit = {}): JSVGC
         canvas.addGVTTreeBuilderListener(
             object : GVTTreeBuilderAdapter() {
                 override fun gvtBuildStarted(e: GVTTreeBuilderEvent) {
-                    viewBeforeDocument = lastView
+                    viewBeforeDocument = if (fitNext) PreviewLastView.Fit else lastView
+                    fitNext = false
                     transformBeforeDocument = AffineTransform(current())
                     clampedForDocument = false
                     fitPending = false

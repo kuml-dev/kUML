@@ -8,6 +8,7 @@ import dev.kuml.desktop.render.DesktopValidationResult
 import dev.kuml.desktop.render.RenderInputs
 import dev.kuml.desktop.workspace.DocumentRevision
 import dev.kuml.desktop.workspace.OpenWorkspace
+import dev.kuml.io.svg.ui.UiRendering
 import dev.kuml.mcp.McpContent
 import dev.kuml.mcp.McpToolAnnotations
 import dev.kuml.mcp.McpToolDescriptor
@@ -160,7 +161,9 @@ internal class DesktopMcpTools(
             ),
             tool(
                 name = "kuml_desktop_render",
-                description = "Renders the current script now and returns {ok, svg} or {ok:false, error}.",
+                description =
+                    "Renders the current script now and returns {ok, svg} or {ok:false, error}. For a UI wireframe model the " +
+                        "view chosen in the window is rendered, named by uiArtefact and uiArtefactTotal.",
                 schema = noArgs(),
                 annotations =
                     McpToolAnnotations(
@@ -264,7 +267,16 @@ internal class DesktopMcpTools(
             try {
                 onUi {
                     requireNoWorkspace()
-                    render.renderNow(RenderInputs(script = state.script, themeName = state.theme, watermark = state.showWatermark))
+                    render.renderNow(
+                        RenderInputs(
+                            script = state.script,
+                            themeName = state.theme,
+                            watermark = state.showWatermark,
+                            // The render tool updates the preview, so it keeps the view chosen there.
+                            uiArtefact = state.uiWantedKey,
+                            uiDocumentSerial = state.uiDocumentSerial,
+                        ),
+                    )
                 }
             } catch (e: Throwable) {
                 release()
@@ -298,6 +310,10 @@ internal class DesktopMcpTools(
                 buildJsonObject {
                     put("ok", true)
                     put("svg", result.svg)
+                    result.ui?.shownKey?.let { key ->
+                        put("uiArtefact", UiRendering.fileSuffix(key))
+                        put("uiArtefactTotal", result.ui.catalog.total)
+                    }
                     if (result.warnings.isNotEmpty()) {
                         putJsonArray("warnings") { result.warnings.forEach { add(JsonPrimitive(it)) } }
                     }

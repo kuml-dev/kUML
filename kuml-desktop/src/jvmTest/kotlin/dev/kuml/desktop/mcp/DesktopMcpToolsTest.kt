@@ -397,4 +397,19 @@ class DesktopMcpToolsTest :
                 gated.evalGate.release()
             }
         }
+
+        test("render keeps the view chosen in the window and names it, sanitized") {
+            val info =
+                dev.kuml.desktop.render.UiViewInfo(
+                    catalog =
+                        dev.kuml.io.svg.ui
+                            .UiCatalog(entries = emptyList(), total = 3, duplicateKey = false),
+                    shownKey = "orders\u202E x",
+                    warnings = emptyList(),
+                )
+            val fixture = Fixture(renderResult = CompletableDeferred(DesktopRenderResult.Svg(svg = "<svg/>", ui = info)))
+            val result = fixture.call("kuml_desktop_render")
+            result["uiArtefact"]!!.jsonPrimitive.content shouldBe "orders--x"
+            result["uiArtefactTotal"]!!.jsonPrimitive.content shouldBe "3"
+        }
     })

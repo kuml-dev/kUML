@@ -1,6 +1,7 @@
 package dev.kuml.desktop.render
 
 import dev.kuml.desktop.AppState
+import dev.kuml.desktop.preview.UiViewState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -20,7 +21,14 @@ data class RenderInputs(
     val script: String,
     val themeName: String,
     val watermark: Boolean,
+    /** Chosen view of a UI wireframe model (catalog key); `null` for the first view. */
+    val uiArtefact: String? = null,
+    /** Changes when another document is opened, so its view list never shows the old document's entries. */
+    val uiDocumentSerial: Int = 0,
 )
+
+/** Delay before a newly chosen view of a UI wireframe model is rendered (holding an arrow key skips the rest). */
+internal const val UI_VIEW_RENDER_DELAY_MS = 150L
 
 class DesktopRenderController(
     private val state: AppState,
@@ -69,9 +77,10 @@ class DesktopRenderController(
                                 script = inputs.script,
                                 themeName = inputs.themeName,
                                 watermark = inputs.watermark,
+                                uiArtefact = inputs.uiArtefact,
                             )
                         }
-                    applyResult(result)
+                    applyResult(result = result, inputs = inputs)
                     result
                 } catch (e: Exception) {
                     // CancellationException NIEMALS verschlucken — bricht Structured Concurrency
@@ -86,11 +95,19 @@ class DesktopRenderController(
         return job
     }
 
-    private fun applyResult(result: DesktopRenderResult) {
+    private fun applyResult(
+        result: DesktopRenderResult,
+        inputs: RenderInputs,
+    ) {
         when (result) {
             is DesktopRenderResult.Svg -> {
                 state.statusNotice = null
                 state.lastSvg = result.svg
+                // Image and view list always change together; an error keeps both.
+                state.uiView =
+                    result.ui?.let {
+                        UiViewState(info = it, answeredKey = inputs.uiArtefact, documentSerial = inputs.uiDocumentSerial)
+                    }
                 state.lastError = null
                 // V3.x — Live-Simulation: drives Werkzeuge ▸ Simulieren's enabled state
                 // and the "not simulatable" status-bar hint (see MainWindow.kt).
@@ -111,7 +128,14 @@ class DesktopRenderController(
         script: String,
         delayMs: Long = debounceMs,
     ) = scheduleRender(
-        inputs = RenderInputs(script = script, themeName = state.theme, watermark = state.showWatermark),
+        inputs =
+            RenderInputs(
+                script = script,
+                themeName = state.theme,
+                watermark = state.showWatermark,
+                uiArtefact = state.uiWantedKey,
+                uiDocumentSerial = state.uiDocumentSerial,
+            ),
         delayMs = delayMs,
     )
 

@@ -35,15 +35,36 @@ class WebRenderPipelineUiTest :
             }
             """.trimIndent()
 
-        test("svg shows the first screen, says what is not shown and refuses LaTeX in advance").config(timeout = 60.seconds) {
+        test("svg shows the first screen, lists all views and refuses LaTeX in advance").config(timeout = 60.seconds) {
             val result =
                 WebRenderPipeline
                     .render(script = twoScreens, format = "svg", themeName = null, layoutOverride = null)
                     .shouldBeInstanceOf<WebRenderResult.Svg>()
             result.svg shouldContain "<svg"
-            result.notes.single() shouldContain "other screen"
+            result.notes shouldBe emptyList()
+            val ui = checkNotNull(result.ui)
+            ui.catalog.entries.map { it.key } shouldBe listOf("home", "cart")
+            ui.shown?.key shouldBe "home"
             result.latexSupported shouldBe false
             result.latexUnsupportedReason shouldContain "not available for UI diagrams"
+        }
+
+        test("the wanted view is shown, an unknown one falls back") {
+            fun svg(key: String?) =
+                WebRenderPipeline
+                    .render(script = twoScreens, format = "svg", themeName = null, layoutOverride = null, uiArtefact = key)
+                    .shouldBeInstanceOf<WebRenderResult.Svg>()
+            svg("cart").svg shouldContain "Pay"
+            svg("cart").ui?.shown?.key shouldBe "cart"
+            svg("gone").ui?.shown?.key shouldBe "home"
+        }
+
+        test("the theme hint stays in the notes") {
+            val result =
+                WebRenderPipeline
+                    .render(script = twoScreens, format = "svg", themeName = "plain", layoutOverride = null)
+                    .shouldBeInstanceOf<WebRenderResult.Svg>()
+            result.notes.single() shouldContain "does not apply to UI diagrams"
         }
 
         test("png renders") {

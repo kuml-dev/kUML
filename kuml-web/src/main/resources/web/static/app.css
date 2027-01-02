@@ -51,7 +51,8 @@ html, body {
 
 /* These fill their clipping container, so the outline goes inwards. */
 #preview:focus-visible,
-#error-banner:focus-visible {
+#error-banner:focus-visible,
+#render-notes > summary:focus-visible {
   outline-offset: -2px;
 }
 
@@ -193,6 +194,126 @@ main {
   flex-direction: column;
   overflow: hidden;
   position: relative;
+  /* The views panel moves above the diagram when this container is narrow. */
+  container-type: inline-size;
+}
+
+#preview-body {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
+/* ── Views of a UI model ──────────────────────────────────────── */
+
+#views-panel {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: 220px;
+  min-height: 0;
+  overflow: auto;
+  padding: 8px;
+  gap: 6px;
+  border-right: 1px solid var(--border);
+  font-size: 13px;
+}
+
+#views-panel[hidden] {
+  display: none;
+}
+
+#views-heading {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+#views-note {
+  margin: 0;
+  color: var(--text-muted);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+#views-note:empty {
+  display: none;
+}
+
+#views-keep {
+  align-self: flex-start;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 4px 8px;
+  border: 1px solid #64748b;
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+#views-keep:hover {
+  background: var(--surface);
+}
+
+/* Only width, height and colours: any other sizing would lose the user-agent exception for target size (2.5.8). */
+#views {
+  flex: 1;
+  width: 100%;
+  min-height: 48px;
+  color-scheme: dark;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid #64748b;
+}
+
+#views option,
+#views optgroup {
+  background-color: var(--bg);
+  color: var(--text);
+}
+
+/* The user agent draws no visible selection in an unfocused dark list box. The gradient (a background image) also
+   wins over its focused selection colour. */
+#views option:checked {
+  background: linear-gradient(#c4b5fd, #c4b5fd);
+  color: #11111b;
+}
+
+@container (max-width: 520px) {
+  #preview-body {
+    flex-direction: column;
+  }
+
+  #views-panel {
+    width: auto;
+    height: 140px;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+  }
+}
+
+#render-notes {
+  flex-shrink: 0;
+  max-height: 120px;
+  overflow: auto;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--text);
+}
+
+#render-notes > summary {
+  min-width: 24px;
+  min-height: 24px;
+  padding: 4px 8px;
+  cursor: pointer;
+}
+
+#render-notes ul {
+  margin: 0;
+  padding: 0 8px 8px 28px;
+  overflow-wrap: anywhere;
 }
 
 #zoom-bar {
@@ -239,6 +360,8 @@ main {
 
 #preview {
   flex: 1;
+  min-width: 0;
+  min-height: 0;
   overflow: auto;
   border: 4px solid var(--bg);
   padding: 12px;

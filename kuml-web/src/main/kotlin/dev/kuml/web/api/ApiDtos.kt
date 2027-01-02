@@ -14,6 +14,8 @@ data class RenderRequest(
     val notation: String? = null,
     // Opt-in visible "Powered by kUML" watermark (off by default). No effect on Blueprint output.
     val watermark: Boolean = false,
+    // UI wireframes: key of the view to show (see RenderResponse.artefacts); only compared, never used as a path.
+    val artefact: String? = null,
 )
 
 @Serializable
@@ -34,6 +36,24 @@ data class RenderResponse(
     val latexUnsupportedReason: String? = null,
     // ADR-0019 1d-3a — hints of the UI wireframe renderer; appended last, empty for every other diagram type.
     val notes: List<String> = emptyList(),
+    // UI wireframes: the views of the model, the shown one and its file-name part; empty/null otherwise.
+    val artefacts: List<UiArtefactDto> = emptyList(),
+    val artefactTotal: Int = 0,
+    val selectedArtefact: String? = null,
+    val fileSuffix: String? = null,
+    val duplicateKey: Boolean = false,
+    // UI wireframes: layout warnings.
+    val warnings: List<String> = emptyList(),
+)
+
+/** One selectable view of a UI model (without the image). All texts are sanitized. */
+@Serializable
+data class UiArtefactDto(
+    val key: String,
+    val kind: String,
+    val screenId: String,
+    val screenTitle: String,
+    val title: String,
 )
 
 /**
