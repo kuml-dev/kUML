@@ -9,7 +9,7 @@ import com.github.ajalt.clikt.parameters.options.option
 import com.github.ajalt.clikt.parameters.types.choice
 import com.github.ajalt.clikt.parameters.types.file
 import dev.kuml.cli.ExitCodes
-import dev.kuml.runtime.loadTrace
+import dev.kuml.cli.loadTraceOrExit
 import dev.kuml.runtime.trace.otlp.OtlpExporter
 import java.io.IOException
 
@@ -20,7 +20,7 @@ import java.io.IOException
  *
  * Exit codes:
  * - 0 — export successful
- * - 3 — I/O error (IO_ERROR)
+ * - 4 — I/O error (IO_ERROR): the trace file cannot be read or is not valid, or the output cannot be written
  */
 internal class TraceExportCommand : CliktCommand(name = "export") {
     private val traceFile by argument(help = "Path to the recorded trace JSON file")
@@ -45,13 +45,7 @@ internal class TraceExportCommand : CliktCommand(name = "export") {
     override fun help(context: Context): String = "Export a recorded trace to an OpenTelemetry-compatible format (e.g. OTLP JSON)."
 
     override fun run() {
-        val traceData =
-            try {
-                loadTrace(traceFile)
-            } catch (e: Exception) {
-                System.err.println("Failed to load trace: ${e.message}")
-                throw ProgramResult(ExitCodes.IO_ERROR)
-            }
+        val traceData = loadTraceOrExit(traceFile)
 
         @Suppress("UNUSED_VARIABLE") // only one format supported; guard for future formats
         val exportedJson =

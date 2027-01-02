@@ -35,8 +35,6 @@ import dev.kuml.runtime.TraceEntry
 import dev.kuml.runtime.activity.ActivityDeadlockException
 import dev.kuml.runtime.activity.ActivityGuardEvaluator
 import dev.kuml.runtime.applyTimeEvent
-import dev.kuml.runtime.loadEvents
-import dev.kuml.runtime.loadTrace
 import dev.kuml.runtime.sandbox.EffectExecutor
 import dev.kuml.runtime.sandbox.SandboxEffectInvoker
 import dev.kuml.runtime.sandbox.SandboxPolicy
@@ -284,13 +282,7 @@ internal class SimulateCommand : CliktCommand(name = "simulate") {
                     System.err.println("EVENTS argument required when --interactive is not set.")
                     throw ProgramResult(ExitCodes.SCRIPT_ERROR)
                 }
-            val evs =
-                try {
-                    loadEvents(eventFile)
-                } catch (e: Exception) {
-                    System.err.println("Failed to load events: ${e.message}")
-                    throw ProgramResult(ExitCodes.IO_ERROR)
-                }
+            val evs = loadEventsOrExit(eventFile)
             for (ev in evs) {
                 if (instance.isTerminated) break
                 if (TimeEvents.isTimeEvent(ev.name)) {
@@ -309,7 +301,7 @@ internal class SimulateCommand : CliktCommand(name = "simulate") {
                 }
             }
             expectedTrace?.let { exp ->
-                val expected = loadTrace(exp).entries
+                val expected = loadTraceOrExit(exp).entries
                 val report = TraceDiff.compare(actual = instance.trace, expected = expected)
                 if (!report.isMatch) {
                     System.err.println(report.toHumanReadable())
@@ -333,13 +325,7 @@ internal class SimulateCommand : CliktCommand(name = "simulate") {
                 throw ProgramResult(ExitCodes.SCRIPT_ERROR)
             }
 
-        val evs =
-            try {
-                loadEvents(eventFile)
-            } catch (e: Exception) {
-                System.err.println("Failed to load events: ${e.message}")
-                throw ProgramResult(ExitCodes.IO_ERROR)
-            }
+        val evs = loadEventsOrExit(eventFile)
 
         // Build event context from the first event's payload (flat map)
         val eventContext: Map<String, Any> =
@@ -409,7 +395,7 @@ internal class SimulateCommand : CliktCommand(name = "simulate") {
         }
 
         expectedTrace?.let { exp ->
-            val expected = loadTrace(exp).entries
+            val expected = loadTraceOrExit(exp).entries
             val report = TraceDiff.compare(actual = allTrace, expected = expected)
             if (!report.isMatch) {
                 System.err.println(report.toHumanReadable())
@@ -495,13 +481,7 @@ internal class SimulateCommand : CliktCommand(name = "simulate") {
 
         val eventContext: Map<String, Any> =
             events?.let { eventFile ->
-                val evs =
-                    try {
-                        loadEvents(eventFile)
-                    } catch (e: Exception) {
-                        System.err.println("Failed to load events: ${e.message}")
-                        throw ProgramResult(ExitCodes.IO_ERROR)
-                    }
+                val evs = loadEventsOrExit(eventFile)
                 evs.firstOrNull()?.let { firstEvent ->
                     firstEvent.payload.mapValues { (_, v) ->
                         when {
@@ -567,7 +547,7 @@ internal class SimulateCommand : CliktCommand(name = "simulate") {
                 }
 
                 expectedTrace?.let { exp ->
-                    val expected = loadTrace(exp).entries
+                    val expected = loadTraceOrExit(exp).entries
                     val report = TraceDiff.compare(actual = allTrace, expected = expected)
                     if (!report.isMatch) {
                         System.err.println(report.toHumanReadable())

@@ -35,7 +35,7 @@ class SimulateCommandBpmnTest :
                     )
                 result.statusCode shouldBe 0
 
-                val trace = loadTrace(out)
+                val trace = loadTrace(file = out)
                 trace.entries.filterIsInstance<TraceEntry.ActivityTerminated>().size shouldBe 1
                 // T-OKF7 (CLI level): the trace round-trips as ACTIVITY-flavoured, exactly
                 // like a SysML 2 ACT trace — proving BpmnTokenTimelineBuilder's downstream
@@ -62,7 +62,7 @@ class SimulateCommandBpmnTest :
                         ),
                     )
                 result.statusCode shouldBe 0
-                val trace = loadTrace(out)
+                val trace = loadTrace(file = out)
                 trace.entries.filterIsInstance<TraceEntry.ActivityActionInvoked>().map { it.body } shouldBe listOf("onlyB")
             } finally {
                 out.delete()
@@ -77,7 +77,7 @@ class SimulateCommandBpmnTest :
                         listOf("simulate", twoProcessesScript.absolutePath, twoProcessesEvents.absolutePath, "--out", out.absolutePath),
                     )
                 result.statusCode shouldBe 0
-                val trace = loadTrace(out)
+                val trace = loadTrace(file = out)
                 trace.entries.filterIsInstance<TraceEntry.ActivityActionInvoked>().map { it.body } shouldBe listOf("onlyA")
             } finally {
                 out.delete()
@@ -133,7 +133,7 @@ class SimulateCommandBpmnTest :
                 result.statusCode shouldBe 0
                 // Still resolves the first declared diagram (procA) — this test protects
                 // the WARNING, not a behaviour change in which diagram is picked.
-                val trace = loadTrace(out)
+                val trace = loadTrace(file = out)
                 trace.entries.filterIsInstance<TraceEntry.ActivityActionInvoked>().map { it.body } shouldBe listOf("onlyA")
 
                 val errText = capturedErr.toString(Charsets.UTF_8)

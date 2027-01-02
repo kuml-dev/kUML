@@ -75,7 +75,7 @@ class PepelaThermostatSmokeTest :
                 result.statusCode shouldBe 0
 
                 val stateSequence =
-                    loadTrace(out)
+                    loadTrace(file = out)
                         .entries
                         .filterIsInstance<TraceEntry.StateEntered>()
                         .map { it.vertexId }
@@ -149,7 +149,7 @@ class PepelaThermostatSmokeTest :
                     )
                 result.statusCode shouldBe 0
 
-                val trace = loadTrace(out).entries
+                val trace = loadTrace(file = out).entries
                 val terminated = trace.filterIsInstance<TraceEntry.ActivityTerminated>()
                 terminated.size shouldBe 1
             } finally {
@@ -169,7 +169,7 @@ class PepelaThermostatSmokeTest :
                 result.statusCode shouldBe 0
 
                 val invokedNodes =
-                    loadTrace(out)
+                    loadTrace(file = out)
                         .entries
                         .filterIsInstance<TraceEntry.ActivityActionInvoked>()
                         .map { it.nodeId }

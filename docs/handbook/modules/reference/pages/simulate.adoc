@@ -64,6 +64,8 @@ Events are JSON objects with a required `name` and an optional `payload`:
 
 The payload is accessible inside guard expressions as `event.<key>` — see xref:ocl.adoc[OCL].
 
+An events file may have at most 50,000,000 bytes and 128 nesting levels of objects and arrays.
+
 == Trace format
 
 The trace is a JSON file with a stable schema:
@@ -90,6 +92,10 @@ The trace is a JSON file with a stable schema:
 `TraceEntry` is a sealed Kotlin type — entries serialize with a `type` discriminator.
 Read traces in your own code with `KumlRuntimeJson.decodeTrace(jsonString)`.
 
+`--expected`, `kuml trace replay` and `kuml trace export` read trace files of at most 50,000,000 bytes and
+128 nesting levels. `kuml simulate` does not apply this limit when it writes a trace: a very long run (many
+events, or a high `--max-steps`) can write a larger file, which these commands then refuse.
+
 == Verification with golden traces
 
 Capture an expected trace and diff against it on each run:
@@ -110,7 +116,8 @@ The exit code tells you what happened:
 * `0` — trace matches the expected file.
 * `7` (`TRACE_DIFF`) — trace differs; the CLI prints a human-readable diff showing every
   difference grouped by entry index.
-* `3` — script error, `4` — input could not be read.
+* `3` — script error.
+* `4` — an events or trace file cannot be read or is not valid.
 
 Use this as a regression test in CI: when you change a transition or guard, the diff
 flags it instantly.

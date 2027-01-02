@@ -366,6 +366,9 @@ Options:
   (defaults 10000 and 30000)
 * `--strict-guard-coverage` — treat an exclusive/inclusive split with no matching guard and no default edge as an error
 
+The events file and the `--expected` file may have at most 50,000,000 bytes and 128 nesting levels; a file that
+cannot be read or is not valid ends the command with exit code `4`.
+
 == `kuml transform`
 
 Model-to-model (M2M) and model-to-text transformation. Applies a named transformer to a kUML source
@@ -876,6 +879,9 @@ any `Origin` header get 403; bodies above 64 KiB get 413.
 verifying the on-chain `modelHash`. See xref:ROOT:chain-adapters.adoc[Chain Adapters].
 |===
 
+The `batch` adapter exits with code `4` if the `--events` file cannot be read, is not valid or exceeds
+50,000,000 bytes or 128 nesting levels.
+
 Persistent sessions: `--restore <snapshot.json>` resumes from a snapshot, `--snapshot-out <path>`
 writes one when the session ends, and `--migration reject|fingerprint|vertices` chooses the
 compatibility policy (default `fingerprint`). Supports UML, SysML 2 STM and ACT.
@@ -892,7 +898,8 @@ kuml trace export [--format otlp-json] [--service-name <name>] [-o <path>] <trac
 
 `replay` re-executes a recorded state-machine or activity trace against its source model and
 compares the result (exit `8` on a mismatch). `export` converts a trace to OpenTelemetry OTLP
-JSON.
+JSON. Both commands exit with code `4` if the trace (or `--events`) file cannot be read, is not valid or
+exceeds 50,000,000 bytes or 128 nesting levels.
 
 == `kuml sandbox`
 
@@ -1453,6 +1460,7 @@ verbosity.
 | 4
 | I/O error while reading input or writing output; also an input file or directory argument that does not exist
   (or is a directory where a file is expected). `kuml render`: an invalid or too large `--trace` file.
+  `kuml simulate`, `kuml run --adapter batch` and `kuml trace`: an invalid or too large events or trace file.
 
 | 5
 | OCL constraint violations found (`kuml validate`). `kuml plugin release-entry`: the JAR or URL breaks a rule of

@@ -16,8 +16,8 @@ class EventFileTraceFileSerializationTest :
             val dir = Files.createTempDirectory("kuml-events")
             val bare = dir.resolve("bare.json").toFile().apply { writeText("""[{"name":"confirm"},{"name":"ship"}]""") }
             val wrapped = dir.resolve("wrapped.json").toFile().apply { writeText("""{"events":[{"name":"confirm"}]}""") }
-            loadEvents(bare).map { it.name } shouldBe listOf("confirm", "ship")
-            loadEvents(wrapped).map { it.name } shouldBe listOf("confirm")
+            loadEvents(file = bare).map { it.name } shouldBe listOf("confirm", "ship")
+            loadEvents(file = wrapped).map { it.name } shouldBe listOf("confirm")
         }
 
         test("EventFile JSON roundtrip") {
@@ -66,7 +66,7 @@ class EventFileTraceFileSerializationTest :
         test("loadEvents rejects wrong schema") {
             val tmp = Files.createTempFile("kuml-events-", ".json").toFile()
             tmp.writeText("""{"schema":"kuml.events.v999","events":[]}""")
-            shouldThrow<IllegalArgumentException> { loadEvents(tmp) }
+            shouldThrow<IllegalArgumentException> { loadEvents(file = tmp) }
             tmp.delete()
         }
 
@@ -77,7 +77,7 @@ class EventFileTraceFileSerializationTest :
                     EventFile(events = listOf(Event(name = "confirm"), Event(name = "pay")))
                 val ef = tmpDir.resolve("events.json")
                 ef.writeText(KumlRuntimeJson.encodeToString(EventFile.serializer(), eventsFile))
-                loadEvents(ef) shouldBe eventsFile.events
+                loadEvents(file = ef) shouldBe eventsFile.events
 
                 val tr =
                     listOf<TraceEntry>(
@@ -86,8 +86,8 @@ class EventFileTraceFileSerializationTest :
                     )
                 val tf = tmpDir.resolve("trace.json")
                 writeTrace(trace = tr, file = tf, modelId = "M")
-                loadTrace(tf).entries shouldBe tr
-                loadTrace(tf).modelId shouldBe "M"
+                loadTrace(file = tf).entries shouldBe tr
+                loadTrace(file = tf).modelId shouldBe "M"
             } finally {
                 tmpDir.deleteRecursively()
             }

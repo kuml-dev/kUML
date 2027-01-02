@@ -42,7 +42,7 @@ class SimulateCommandSysml2Test :
                     )
                 result.statusCode shouldBe 0
 
-                val trace = loadTrace(out).entries
+                val trace = loadTrace(file = out).entries
                 val stateSequence =
                     trace
                         .filterIsInstance<TraceEntry.StateEntered>()
@@ -83,7 +83,7 @@ class SimulateCommandSysml2Test :
                         out.absolutePath,
                     ) + extra,
                 )
-            val entries = if (result.statusCode == 0) loadTrace(out).entries else emptyList()
+            val entries = if (result.statusCode == 0) loadTrace(file = out).entries else emptyList()
             return Triple(result, out, entries)
         }
 

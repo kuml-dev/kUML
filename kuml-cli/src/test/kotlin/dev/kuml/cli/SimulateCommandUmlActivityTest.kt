@@ -28,7 +28,7 @@ class SimulateCommandUmlActivityTest :
                     KumlCli().test(listOf("simulate", script.absolutePath, events.absolutePath, "--out", out.absolutePath))
                 result.statusCode shouldBe 0
 
-                val trace = loadTrace(out)
+                val trace = loadTrace(file = out)
                 trace.entries.filterIsInstance<TraceEntry.ActivityActionInvoked>().map { it.body } shouldBe listOf("yes")
                 trace.entries.filterIsInstance<TraceEntry.ActivityTerminated>().size shouldBe 1
             } finally {
@@ -47,7 +47,7 @@ class SimulateCommandUmlActivityTest :
                     KumlCli().test(listOf("simulate", script.absolutePath, eventsNoGo.absolutePath, "--out", out.absolutePath))
                 result.statusCode shouldBe 0
 
-                val trace = loadTrace(out)
+                val trace = loadTrace(file = out)
                 trace.entries.filterIsInstance<TraceEntry.ActivityActionInvoked>().map { it.body } shouldBe listOf("no")
                 trace.entries.filterIsInstance<TraceEntry.ActivityTerminated>().size shouldBe 1
             } finally {
@@ -62,7 +62,7 @@ class SimulateCommandUmlActivityTest :
                 val result = KumlCli().test(listOf("simulate", region.absolutePath, "--out", out.absolutePath))
                 result.statusCode shouldBe 0
                 result.stdout shouldContain "interrupted by edge"
-                loadTrace(out).entries.filterIsInstance<TraceEntry.RegionInterrupted>().size shouldBe 1
+                loadTrace(file = out).entries.filterIsInstance<TraceEntry.RegionInterrupted>().size shouldBe 1
 
                 val again = KumlCli().test(listOf("simulate", region.absolutePath, "--expected", out.absolutePath))
                 again.statusCode shouldBe 0

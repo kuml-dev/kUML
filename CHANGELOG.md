@@ -13,6 +13,13 @@ All notable changes to this project are documented here. Format follows
 - `kuml render --trace` with an invalid trace file no longer prints a stack trace: it prints `Trace error: ...` and exits with code 4 (was 1). The message names the file, not its content. This covers files that are not `kuml.trace.v1` JSON, are larger than 5 MB, are nested deeper than 128 levels or hold more than 500 animated entries.
 - The trace file is read with a size limit (also for pipes and devices) and deeply nested JSON is rejected before decoding, instead of ending in a `StackOverflowError`.
 - Help texts: `kuml dump-json` names ERM and UI wireframe models, `kuml render` names Service Blueprint, and `--animated` names sequence diagrams and BPMN processes.
+- Unusable trace and events files in `kuml simulate` (events and `--expected`), `kuml trace replay` (also `--events`), `kuml trace export` and `kuml run --adapter batch` give one message line that names the file, not its content, and exit with code 4. Before, the messages quoted the file, an invalid `--expected` file ended in a stack trace with code 1, and deeply nested JSON ended in a `StackOverflowError`.
+- These files are read with a limit of 50,000,000 bytes (also for pipes and devices) and 128 nesting levels. A longer file is refused, also one that `kuml simulate` wrote itself for a very long run.
+- `loadTrace` refuses a file whose `schema` is not `kuml.trace.v1`; a missing `schema` field stays valid.
+
+*ABI (additions only)*
+
+- `kuml-runtime-core`: `loadTrace(File, Long)` and `loadEvents(File, Long)`.
 
 ### UI wireframe models: handbook page
 

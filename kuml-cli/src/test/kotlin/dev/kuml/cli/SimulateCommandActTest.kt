@@ -35,7 +35,7 @@ class SimulateCommandActTest :
 
                 result.statusCode shouldBe 0
 
-                val trace = loadTrace(out).entries
+                val trace = loadTrace(file = out).entries
                 val terminated = trace.filterIsInstance<TraceEntry.ActivityTerminated>()
                 terminated.size shouldBe 1
 
@@ -111,7 +111,7 @@ class SimulateCommandActTest :
                 out.exists() shouldBe true
                 (out.length() > 0) shouldBe true
 
-                val trace = loadTrace(out)
+                val trace = loadTrace(file = out)
                 trace.entries.isNotEmpty() shouldBe true
                 trace.modelId shouldBe "Simple Activity"
             } finally {

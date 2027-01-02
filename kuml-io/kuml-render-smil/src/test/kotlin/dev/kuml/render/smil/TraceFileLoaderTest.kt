@@ -2,6 +2,7 @@ package dev.kuml.render.smil
 
 import dev.kuml.runtime.TraceEntry
 import dev.kuml.runtime.TraceFile
+import dev.kuml.runtime.loadTrace
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
@@ -187,6 +188,13 @@ class TraceFileLoaderTest :
 
             throughPipe { TraceFileLoader.load(file = it).entries.size } shouldBe 0
             throughPipe { messageOf(file = it, maxBytes = 5L) } shouldContain "maximum size of 5 bytes"
+        }
+
+        test("keeps the 5 MB limit for rendering although loadTrace accepts the file") {
+            val file = tempTrace(content = """{"schema":"kuml.trace.v1","entries":[]}""" + " ".repeat(5_000_000))
+
+            loadTrace(file = file).entries.size shouldBe 0
+            messageOf(file = file) shouldContain "maximum size of 5000000 bytes"
         }
 
         // ── (5) Empty entries list loads to TraceFile with 0 entries ──

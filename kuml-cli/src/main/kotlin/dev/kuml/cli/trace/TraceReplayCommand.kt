@@ -13,14 +13,14 @@ import com.github.ajalt.clikt.parameters.types.int
 import com.github.ajalt.clikt.parameters.types.long
 import com.github.ajalt.clikt.parameters.types.restrictTo
 import dev.kuml.cli.ExitCodes
+import dev.kuml.cli.loadEventsOrExit
+import dev.kuml.cli.loadTraceOrExit
 import dev.kuml.core.script.DiagramExtractor
 import dev.kuml.core.script.ExtractedDiagram
 import dev.kuml.core.script.KumlScriptHost
 import dev.kuml.runtime.TraceFile
 import dev.kuml.runtime.activity.ActivityDeadlockException
 import dev.kuml.runtime.activity.ActivityGuardEvaluator
-import dev.kuml.runtime.loadEvents
-import dev.kuml.runtime.loadTrace
 import dev.kuml.runtime.sandbox.SandboxPolicy
 import dev.kuml.runtime.sandbox.TimeLimitedGuardEvaluator
 import dev.kuml.runtime.sysml2.Sysml2ActivityAdapter
@@ -91,13 +91,7 @@ internal class TraceReplayCommand : CliktCommand(name = "replay") {
 
     override fun run() {
         // Load trace
-        val traceData =
-            try {
-                loadTrace(traceFile)
-            } catch (e: Exception) {
-                System.err.println("Failed to load trace: ${e.message}")
-                throw ProgramResult(ExitCodes.IO_ERROR)
-            }
+        val traceData = loadTraceOrExit(traceFile)
 
         // Detect flavour
         val flavour = TraceFlavourDetector.detect(traceData)
@@ -254,24 +248,18 @@ internal class TraceReplayCommand : CliktCommand(name = "replay") {
         // Base from --events file (first event's payload)
         val base: Map<String, Any> =
             eventsFile?.let { file ->
-                try {
-                    val evs = loadEvents(file)
-                    evs.firstOrNull()?.let { firstEvent ->
-                        firstEvent.payload.mapValues { (_, v) ->
-                            when {
-                                v is kotlinx.serialization.json.JsonPrimitive && v.isString -> v.content
-                                v is kotlinx.serialization.json.JsonPrimitive ->
-                                    v.content.toBooleanStrictOrNull()
-                                        ?: v.content.toLongOrNull()
-                                        ?: v.content.toDoubleOrNull()
-                                        ?: v.content
-                                else -> v.toString()
-                            }
+                loadEventsOrExit(file).firstOrNull()?.let { firstEvent ->
+                    firstEvent.payload.mapValues { (_, v) ->
+                        when {
+                            v is kotlinx.serialization.json.JsonPrimitive && v.isString -> v.content
+                            v is kotlinx.serialization.json.JsonPrimitive ->
+                                v.content.toBooleanStrictOrNull()
+                                    ?: v.content.toLongOrNull()
+                                    ?: v.content.toDoubleOrNull()
+                                    ?: v.content
+                            else -> v.toString()
                         }
-                    } ?: emptyMap()
-                } catch (e: Exception) {
-                    System.err.println("Failed to load events file: ${e.message}")
-                    throw ProgramResult(ExitCodes.IO_ERROR)
+                    }
                 }
             } ?: emptyMap()
 

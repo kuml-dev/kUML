@@ -1770,7 +1770,11 @@ public final class dev/kuml/runtime/TraceFile$Companion {
 
 public final class dev/kuml/runtime/TraceIoKt {
 	public static final fun loadEvents (Ljava/io/File;)Ljava/util/List;
+	public static final fun loadEvents (Ljava/io/File;J)Ljava/util/List;
+	public static synthetic fun loadEvents$default (Ljava/io/File;JILjava/lang/Object;)Ljava/util/List;
 	public static final fun loadTrace (Ljava/io/File;)Ldev/kuml/runtime/TraceFile;
+	public static final fun loadTrace (Ljava/io/File;J)Ldev/kuml/runtime/TraceFile;
+	public static synthetic fun loadTrace$default (Ljava/io/File;JILjava/lang/Object;)Ldev/kuml/runtime/TraceFile;
 	public static final fun writeTrace (Ljava/util/List;Ljava/io/File;Ljava/lang/String;)V
 	public static synthetic fun writeTrace$default (Ljava/util/List;Ljava/io/File;Ljava/lang/String;ILjava/lang/Object;)V
 }

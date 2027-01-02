@@ -55,7 +55,7 @@ class Car2xSmokeTest :
                 (out.length() > 0) shouldBe true
 
                 val stateSequence =
-                    loadTrace(out)
+                    loadTrace(file = out)
                         .entries
                         .filterIsInstance<TraceEntry.StateEntered>()
                         .map { it.vertexId }
@@ -88,7 +88,7 @@ class Car2xSmokeTest :
                 result.statusCode shouldBe 0
 
                 val stateSequence =
-                    loadTrace(out)
+                    loadTrace(file = out)
                         .entries
                         .filterIsInstance<TraceEntry.StateEntered>()
                         .map { it.vertexId }
@@ -123,7 +123,7 @@ class Car2xSmokeTest :
                 result.statusCode shouldBe 0
 
                 val stateSequence =
-                    loadTrace(out)
+                    loadTrace(file = out)
                         .entries
                         .filterIsInstance<TraceEntry.StateEntered>()
                         .map { it.vertexId }
@@ -136,7 +136,7 @@ class Car2xSmokeTest :
 
                 // Guard was evaluated and failed — must appear in trace as GuardEvaluated(result=false)
                 val guardResults =
-                    loadTrace(out)
+                    loadTrace(file = out)
                         .entries
                         .filterIsInstance<TraceEntry.GuardEvaluated>()
                         .filter { !it.result }

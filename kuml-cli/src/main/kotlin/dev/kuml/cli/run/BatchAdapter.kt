@@ -3,6 +3,7 @@ package dev.kuml.cli.run
 import dev.kuml.cli.ExitCodes
 import dev.kuml.runtime.loadEvents
 import java.io.File
+import java.io.IOException
 import java.nio.file.Path
 
 /**
@@ -19,10 +20,11 @@ internal class BatchAdapter(
     fun run(): Int {
         val events =
             try {
-                loadEvents(eventsFile)
-            } catch (e: Exception) {
-                System.err.println("Failed to load events from '${eventsFile.path}': ${e.message}")
-                return ExitCodes.IO_ERROR
+                loadEvents(file = eventsFile)
+            } catch (e: IllegalArgumentException) {
+                return loadFailed(e)
+            } catch (e: IOException) {
+                return loadFailed(e)
             }
 
         var traceCount = 0
@@ -73,5 +75,10 @@ internal class BatchAdapter(
         }
 
         return 0
+    }
+
+    private fun loadFailed(e: Exception): Int {
+        System.err.println("Failed to load events: ${e.message}")
+        return ExitCodes.IO_ERROR
     }
 }
