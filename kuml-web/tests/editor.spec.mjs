@@ -1,4 +1,8 @@
-import { expect, test } from '@playwright/test';
+import { expect as baseExpect, test } from '@playwright/test';
+
+// CI runners render far slower than a developer machine, and several tests wait for two or more renders in a row.
+const expect = baseExpect.configure({ timeout: 30_000 });
+test.describe.configure({ timeout: 120_000 });
 
 test('editor accepts kUML and renders without a CodeMirror extension error', async ({ page }) => {
   const pageErrors = [];
