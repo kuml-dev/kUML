@@ -57,7 +57,6 @@ import dev.kuml.render.PreparedDiagnostic
 import dev.kuml.render.PreparedDiagram
 import dev.kuml.render.smil.SmilTimeline
 import dev.kuml.render.smil.SpeedFactor
-import dev.kuml.render.smil.TraceFileLoader
 import dev.kuml.renderer.theme.core.KumlTheme
 import dev.kuml.renderer.theme.core.ThemeRegistry
 import dev.kuml.runtime.TraceEntry
@@ -762,35 +761,41 @@ internal object RenderPipeline {
                 val sm = diagram.elements.filterIsInstance<dev.kuml.uml.UmlStateMachine>().firstOrNull() ?: return null
                 val trace = loadOrSynthesiseStmTrace(file = traceFile, sm = sm)
                 val context = StmAnimationContext(speedFactor = SpeedFactor(speed))
+                val baseSvg = DiagramEmitter.svg(prepared = prepared, theme = theme)
                 val result =
-                    StmSmilRenderer.renderWithBaseSvg(
-                        baseSvg = DiagramEmitter.svg(prepared = prepared, theme = theme),
-                        stateMachine = sm,
-                        layoutResult = layoutResult,
-                        options = prepared.svgOptions,
-                        trace = trace,
-                        context = context,
-                    )
+                    TraceInput.animating(traceFile = traceFile) {
+                        StmSmilRenderer.renderWithBaseSvg(
+                            baseSvg = baseSvg,
+                            stateMachine = sm,
+                            layoutResult = layoutResult,
+                            options = prepared.svgOptions,
+                            trace = trace,
+                            context = context,
+                        )
+                    }
                 SmilRender(svg = result.svg, timeline = result.timeline)
             }
             DiagramType.ACTIVITY -> {
                 val actEdges = diagram.elements.filterIsInstance<dev.kuml.uml.UmlActivityEdge>()
                 val trace = loadOrSynthesiseActivityTrace(file = traceFile, edges = actEdges)
                 val context = ActivityAnimationContext(speedFactor = SpeedFactor(speed))
+                val baseSvg = DiagramEmitter.svg(prepared = prepared, theme = theme)
                 val result =
-                    ActivitySmilRenderer.renderWithBaseSvg(
-                        baseSvg = DiagramEmitter.svg(prepared = prepared, theme = theme),
-                        activityEdges = actEdges,
-                        layoutResult = layoutResult,
-                        options = prepared.svgOptions,
-                        trace = trace,
-                        context = context,
-                    )
+                    TraceInput.animating(traceFile = traceFile) {
+                        ActivitySmilRenderer.renderWithBaseSvg(
+                            baseSvg = baseSvg,
+                            activityEdges = actEdges,
+                            layoutResult = layoutResult,
+                            options = prepared.svgOptions,
+                            trace = trace,
+                            context = context,
+                        )
+                    }
                 SmilRender(svg = result.svg, timeline = result.timeline)
             }
             DiagramType.SEQUENCE -> {
                 // Trace-driven: requires a kuml.trace.v1 JSON file with MessageSent entries, else static SVG.
-                val trace = traceFile?.let { TraceFileLoader.load(file = it) }
+                val trace = traceFile?.let { TraceInput.load(file = it) }
                 if (trace == null) {
                     System.err.println(
                         "[kuml] WARNING: --animated requested for UML Sequence but no --trace file provided. " +
@@ -799,15 +804,18 @@ internal object RenderPipeline {
                     )
                 }
                 val context = SequenceAnimationContext(speedFactor = SpeedFactor(speed))
+                val baseSvg = DiagramEmitter.svg(prepared = prepared, theme = theme)
                 val result =
-                    SequenceSmilRenderer.renderWithBaseSvg(
-                        baseSvg = DiagramEmitter.svg(prepared = prepared, theme = theme),
-                        diagram = diagram,
-                        layoutResult = layoutResult,
-                        options = prepared.svgOptions,
-                        trace = trace,
-                        context = context,
-                    )
+                    TraceInput.animating(traceFile = traceFile) {
+                        SequenceSmilRenderer.renderWithBaseSvg(
+                            baseSvg = baseSvg,
+                            diagram = diagram,
+                            layoutResult = layoutResult,
+                            options = prepared.svgOptions,
+                            trace = trace,
+                            context = context,
+                        )
+                    }
                 SmilRender(svg = result.svg, timeline = result.timeline)
             }
             else -> null
@@ -837,7 +845,7 @@ internal object RenderPipeline {
         sm: dev.kuml.uml.UmlStateMachine,
     ): TraceFile =
         if (file != null) {
-            TraceFileLoader.load(file = file)
+            TraceInput.load(file = file)
         } else {
             // Demo mode: synthesise StateEntered for each vertex
             val entries =
@@ -860,7 +868,7 @@ internal object RenderPipeline {
         edges: List<dev.kuml.uml.UmlActivityEdge>,
     ): TraceFile =
         if (file != null) {
-            TraceFileLoader.load(file = file)
+            TraceInput.load(file = file)
         } else {
             // Demo mode: synthesise TokenPlaced for each edge sourceId then targetId in order.
             // When `edges` is empty (e.g. an ACTIVITY diagram with only nodes and no
@@ -933,14 +941,16 @@ internal object RenderPipeline {
                     val trace = loadOrSynthesiseStmTrace(file = traceFile, sm = umlSm)
                     val ctx = StmAnimationContext(speedFactor = SpeedFactor(speed))
                     val result =
-                        StmSmilRenderer.renderWithBaseSvg(
-                            baseSvg = baseSvg,
-                            stateMachine = umlSm,
-                            layoutResult = layoutResult,
-                            options = prepared.svgOptions,
-                            trace = trace,
-                            context = ctx,
-                        )
+                        TraceInput.animating(traceFile = traceFile) {
+                            StmSmilRenderer.renderWithBaseSvg(
+                                baseSvg = baseSvg,
+                                stateMachine = umlSm,
+                                layoutResult = layoutResult,
+                                options = prepared.svgOptions,
+                                trace = trace,
+                                context = ctx,
+                            )
+                        }
                     if (format == "svg" && !animated) {
                         writeText(out = output, text = baseSvg)
                     } else {
@@ -959,14 +969,16 @@ internal object RenderPipeline {
                 val trace = loadOrSynthesiseActivityTrace(file = traceFile, edges = actEdges)
                 val ctx = ActivityAnimationContext(speedFactor = SpeedFactor(speed))
                 val result =
-                    ActivitySmilRenderer.renderWithBaseSvg(
-                        baseSvg = baseSvg,
-                        activityEdges = actEdges,
-                        layoutResult = layoutResult,
-                        options = prepared.svgOptions,
-                        trace = trace,
-                        context = ctx,
-                    )
+                    TraceInput.animating(traceFile = traceFile) {
+                        ActivitySmilRenderer.renderWithBaseSvg(
+                            baseSvg = baseSvg,
+                            activityEdges = actEdges,
+                            layoutResult = layoutResult,
+                            options = prepared.svgOptions,
+                            trace = trace,
+                            context = ctx,
+                        )
+                    }
                 if (format == "svg" && !animated) {
                     writeText(out = output, text = baseSvg)
                 } else {
@@ -1081,22 +1093,27 @@ internal object RenderPipeline {
             // BPMN animated rendering — trace-driven via BpmnSmilRenderer.
             // Unlike STM/Activity, no demo trace is synthesised for BPMN without a
             // trace file; passing null falls back to static output (same as non-animated).
-            val trace = traceFile?.let { TraceFileLoader.load(file = it) }
+            val trace = traceFile?.let { TraceInput.load(file = it) }
             if (trace == null) {
                 System.err.println(
                     "[kuml] WARNING: --animated requested for BPMN but no --trace file provided. " +
                         "BPMN animation requires a kuml.trace.v1 JSON file. Falling back to static SVG.",
                 )
             }
+            val processView = requireNotNull(prepared.bpmnProcessView)
+            val layoutResult = requireNotNull(prepared.layoutResult)
+            val context = BpmnAnimationContext(speedFactor = SpeedFactor(speed))
             val result =
-                BpmnSmilRenderer.render(
-                    diagram = requireNotNull(prepared.bpmnProcessView),
-                    layoutResult = requireNotNull(prepared.layoutResult),
-                    theme = theme,
-                    options = prepared.svgOptions,
-                    trace = trace,
-                    context = BpmnAnimationContext(speedFactor = SpeedFactor(speed)),
-                )
+                TraceInput.animating(traceFile = traceFile) {
+                    BpmnSmilRenderer.render(
+                        diagram = processView,
+                        layoutResult = layoutResult,
+                        theme = theme,
+                        options = prepared.svgOptions,
+                        trace = trace,
+                        context = context,
+                    )
+                }
             writeSmil(output = output, smil = SmilRender(svg = result.svg, timeline = result.timeline), format = format, width = width)
             return
         }

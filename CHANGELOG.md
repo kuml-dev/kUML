@@ -6,6 +6,14 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### CLI messages
+
+*Fixed*
+
+- `kuml render --trace` with an invalid trace file no longer prints a stack trace: it prints `Trace error: ...` and exits with code 4 (was 1). The message names the file, not its content. This covers files that are not `kuml.trace.v1` JSON, are larger than 5 MB, are nested deeper than 128 levels or hold more than 500 animated entries.
+- The trace file is read with a size limit (also for pipes and devices) and deeply nested JSON is rejected before decoding, instead of ending in a `StackOverflowError`.
+- Help texts: `kuml dump-json` names ERM and UI wireframe models, `kuml render` names Service Blueprint, and `--animated` names sequence diagrams and BPMN processes.
+
 ### UI wireframe models: handbook page
 
 *Added*

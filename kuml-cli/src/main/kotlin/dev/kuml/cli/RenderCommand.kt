@@ -76,10 +76,10 @@ internal class RenderCommand : CliktCommand(name = "render") {
     private val animated by option(
         "--animated",
         help =
-            "Emit an animated SMIL SVG (SVG output only). Works with STATE (UML state machine) " +
-                "and ACTIVITY diagrams. Optionally supply --trace for trace-driven animation; " +
-                "without --trace a demo StateEntered/TokenPlaced sequence is synthesised. " +
-                "Not valid with --format=png or --format=latex.",
+            "Animate the diagram (--format svg, apng, webp or mp4). Works with STATE (state machine) " +
+                "and ACTIVITY diagrams (UML and SysML 2), UML SEQUENCE diagrams and BPMN processes. " +
+                "Supply --trace for trace-driven animation; without it STATE and ACTIVITY play a demo " +
+                "sequence, SEQUENCE and BPMN stay static.",
     ).flag()
 
     private val traceFile by option(
@@ -137,7 +137,8 @@ internal class RenderCommand : CliktCommand(name = "render") {
     ).int()
 
     override fun help(context: Context): String =
-        "Render a kUML script (UML, C4, SysML, BPMN, ERM or UI wireframe) to SVG, PNG, or LaTeX/TikZ source. " +
+        "Render a kUML script (UML, C4, SysML 2, BPMN, Service Blueprint, ERM or UI wireframe) to SVG, PNG, " +
+            "LaTeX/TikZ source or an animation. " +
             "UML diagrams can also be rendered by an installed renderer plugin (-f <format>)."
 
     /** The options set by the user that only a built-in renderer honours. */
@@ -277,6 +278,9 @@ internal class RenderCommand : CliktCommand(name = "render") {
         } catch (e: ScriptEvaluationException) {
             System.err.println("Script error: ${e.message}")
             throw ProgramResult(ExitCodes.SCRIPT_ERROR)
+        } catch (e: TraceInputException) {
+            System.err.println("Trace error: ${e.message}")
+            throw ProgramResult(ExitCodes.IO_ERROR)
         } catch (e: AnimEncoderException) {
             System.err.println("Animated export error: ${e.message}")
             throw ProgramResult(ExitCodes.IO_ERROR)

@@ -36,7 +36,7 @@ import kotlin.script.experimental.api.ScriptDiagnostic
  * the browser (there is no `.kuml.kts` parser and no ELK on Kotlin/Wasm, so the
  * JVM does the parsing + layout and ships JSON).
  *
- * **Scope:** UML, C4, SysML 2, ERM, BPMN and Blueprint. All layouts come from the stage `kuml render` uses
+ * **Scope:** UML, C4, SysML 2, ERM, BPMN, Service Blueprint and UI wireframes. All layouts come from the stage `kuml render` uses
  * ([RenderPipeline.prepareAndReport]), including `layout { }`, so a wasm-vs-CLI SVG diff is meaningful. The JSON is the
  * input of the renderer: what the SVG renderer adjusts while drawing (notes, label room, SEQ and ACT normalisation,
  * IBD note room) and the theme and padding are not part of it. Layout diagnostics go to stderr.
@@ -44,21 +44,22 @@ import kotlin.script.experimental.api.ScriptDiagnostic
  * **Output files:**
  *  - `--diagram-out` — the diagram JSON.
  *    - UML: a `KumlDiagram`.
- *    - C4/SysML2/BPMN/Blueprint: the concrete diagram (`C4Diagram`,
- *      `Sysml2Diagram`, `BpmnDiagram`, `BlueprintDiagram`).
- *  - `--layout-out` — the `LayoutResult` JSON. Written for UML/C4/SysML2/BPMN.
- *    Blueprint is geometry-driven and has no `LayoutResult`; for Blueprint this
+ *    - C4/SysML2/ERM/BPMN/Blueprint: the concrete diagram (`C4Diagram`,
+ *      `Sysml2Diagram`, `ErmDiagram`, `BpmnDiagram`, `BlueprintDiagram`).
+ *    - UI: an empty object `{}`, the model is the whole description.
+ *  - `--layout-out` — the `LayoutResult` JSON. Written for UML/C4/SysML2/ERM/BPMN.
+ *    UI has no `LayoutResult` either and gets `{}`. Blueprint is geometry-driven and has no `LayoutResult`; for Blueprint this
  *    file is written as an empty object `{}` so downstream tooling can rely on
  *    its presence, and the wasm `renderBlueprintDiagramJson` ignores it.
- *  - `--model-out` — the owning model JSON (`C4Model`, `Sysml2Model`,
- *    `BpmnModel`, `BlueprintModel`). Required for every non-UML metamodel,
- *    because their renderers take a `(model, diagram, layout)` triple. Not
+ *  - `--model-out` — the owning model JSON (`C4Model`, `Sysml2Model`, `ErmModel`,
+ *    `BpmnModel`, `BlueprintModel`, the UI model). Required for every non-UML metamodel,
+ *    because their renderers need the model. Not
  *    written for UML (a `KumlDiagram` is self-contained); if supplied for a UML
  *    script it is ignored.
  *
  * **Serialization config:** UML uses `serializersModule = UmlSerializersModule`
  * (its `KumlElement` base is an *open* polymorphic type needing an explicit
- * registry). C4/SysML2/BPMN/Blueprint models are `sealed` `@Serializable`
+ * registry). C4/SysML2/ERM/BPMN/Blueprint models are `sealed` `@Serializable`
  * hierarchies that need no module. Both configs use `classDiscriminator =
  * "@type"` (the kotlinx default `"type"` collides with `KumlDiagram.type`).
  */
@@ -69,12 +70,15 @@ internal class DumpJsonCommand : CliktCommand(name = "dump-json") {
     private val modelOut by
         option(
             "--model-out",
-            help = "Output path for the owning model JSON (required for C4/SysML2/BPMN/Blueprint; ignored for UML).",
+            help =
+                "Output path for the owning model JSON (required for all types except UML " +
+                    "(C4, SysML 2, ERM, BPMN, Service Blueprint, UI); ignored for UML).",
         )
 
     override fun help(context: com.github.ajalt.clikt.core.Context): String =
         "Dumps the parsed diagram, its owning model, and the computed LayoutResult as JSON " +
-            "(prerequisite for the wasm playground render path). Supports UML, C4, SysML 2, BPMN, Blueprint."
+            "(prerequisite for the wasm playground render path). " +
+            "Supports UML, C4, SysML 2, ERM, BPMN, Service Blueprint and UI wireframe models."
 
     /** UML needs the open-polymorphic element registry; sealed metamodels do not. */
     private val umlJson =

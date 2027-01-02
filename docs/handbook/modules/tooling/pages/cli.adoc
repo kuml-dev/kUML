@@ -84,10 +84,13 @@ Options:
   xref:#plugin-use[installed layout plugin].
 * `-w`, `--width <pixels>` — PNG width (height is derived from the aspect ratio)
 * `--config <path>` — load a `kuml.config.kts` file
-* `--animated` — emit an animated SMIL SVG (state machines and activities; see
-  xref:reference:animated.adoc[SMIL Animation]). `--trace <path>` supplies a `kuml.trace.v1` file
-  for trace-driven animation (without it a demo sequence is synthesised); `--speed <factor>` sets
-  the playback speed.
+* `--animated` — animate the diagram (`--format svg`, `apng`, `webp` or `mp4`; see
+  xref:reference:animated.adoc[SMIL Animation]). It works with state machines and activities (UML and
+  SysML 2), UML sequence diagrams and BPMN processes. `--trace <path>` supplies a `kuml.trace.v1` file
+  for trace-driven animation; without it state machines and activities play a demo sequence, sequence
+  diagrams and BPMN processes stay static. `--speed <factor>` sets the playback speed.
+  A trace file that is not valid `kuml.trace.v1`, is larger than 5 MB (5,000,000 bytes), is nested
+  deeper than 128 levels or holds more than 500 animated entries ends with exit code `4`.
 * `--latex-standalone` — emit a complete compilable LaTeX document instead of a bare `tikzpicture`
   snippet (only with `--format latex`). It applies to every diagram family that has a LaTeX output: UML, C4,
   SysML 2 (not the package diagram), BPMN process and collaboration diagrams, Blueprint and ERM in Martin notation. Earlier versions
@@ -1385,8 +1388,9 @@ kuml dump-json --diagram-out <file> --layout-out <file> [--model-out <file>] <sc
 ----
 
 Dumps the parsed diagram, its owning model and the computed layout as JSON. It is the input of the
-browser-hosted wasm playground render path; `--model-out` is required for C4, SysML 2, ERM, BPMN and
-Blueprint scripts.
+browser-hosted wasm playground render path. It supports UML, C4, SysML 2, ERM, BPMN, Service Blueprint and
+UI wireframe models; `--model-out` is required for all of them except UML, where it is ignored. For Service
+Blueprint `--layout-out` gets `{}`, for UI models `--diagram-out` and `--layout-out` do.
 
 The layout is the input of the renderer of `kuml render`, including `layout { }`; layout warnings go to
 stderr. What the renderer adjusts while drawing is not part of the JSON: notes, room for labels, the
@@ -1448,7 +1452,7 @@ verbosity.
 
 | 4
 | I/O error while reading input or writing output; also an input file or directory argument that does not exist
-  (or is a directory where a file is expected).
+  (or is a directory where a file is expected). `kuml render`: an invalid or too large `--trace` file.
 
 | 5
 | OCL constraint violations found (`kuml validate`). `kuml plugin release-entry`: the JAR or URL breaks a rule of
