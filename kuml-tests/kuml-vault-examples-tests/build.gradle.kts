@@ -22,6 +22,8 @@ dependencies {
     testImplementation(project(":kuml-metamodel:kuml-metamodel-sysml2"))
     testImplementation(project(":kuml-metamodel:kuml-metamodel-bpmn")) // V3.1.6 — BPMN vault examples
     testImplementation(project(":kuml-metamodel:kuml-metamodel-erm")) // V3.4 — ERM vault example
+    testImplementation(project(":kuml-metamodel:kuml-metamodel-ui")) // UiReferenceExamplesTest
+    testImplementation(project(":kuml-docs:kuml-asciidoc")) // UiReferenceExamplesTest: handbook page sync
     testImplementation(project(":kuml-renderer:kuml-layout-api"))
     testImplementation(project(":kuml-renderer:kuml-layout-bridge"))
     testImplementation(project(":kuml-renderer:kuml-layout-elk"))
@@ -54,6 +56,11 @@ tasks.withType<Test>().configureEach {
     //     declaration makes the relationship explicit for cache restore)
     //   • A cache hit restores sample-output instead of silently leaving it absent
     outputs.dir(layout.buildDirectory.dir("sample-output"))
+    // UiReferenceExamplesTest reads this page; without the input a cached result would survive a page change.
+    inputs
+        .file(rootProject.layout.projectDirectory.file("docs/handbook/modules/reference/pages/ui-dsl.adoc"))
+        .withPropertyName("uiHandbookPage")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 // The vault example .md files live under src/test/resources/vault-examples/

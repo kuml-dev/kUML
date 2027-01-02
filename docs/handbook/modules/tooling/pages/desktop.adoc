@@ -164,7 +164,7 @@ the script's state. While you scrub, guard editing is disabled.
 
 == UI views
 
-For a UI wireframe model (`ui(...) { ... }`) with more than one screen, variant or dialog, the preview shows a list of all of
+For a xref:reference:ui-dsl.adoc[UI wireframe model] (`ui(...) { ... }`) with more than one screen, variant or dialog, the preview shows a list of all of
 them and one image at a time. The list is beside the diagram, or above it when the diagram would get narrower than 320 dp. It
 is available in the single-file editor, in Engineering workspaces and in Knowledge workspaces, and hidden during a simulation.
 

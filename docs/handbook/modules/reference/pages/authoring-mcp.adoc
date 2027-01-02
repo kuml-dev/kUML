@@ -155,7 +155,7 @@ Response (abridged):
 
 `kuml.render` handles every diagram family: UML (`classDiagram { }` / `diagram { }`), C4 (`c4Model { }`),
 SysML 2 (`sysml2Model { }` — BDD, IBD, use case, requirement, state machine, activity, sequence, parametric, package),
-BPMN (`bpmnModel { }`), Service Blueprint / User Journey, ERM (`ermModel { }`) and UI wireframes (`ui(...) { }`).
+BPMN (`bpmnModel { }`), Service Blueprint / User Journey, ERM (`ermModel { }`) and UI wireframes (`ui(...) { }`, see xref:ui-dsl.adoc[UI wireframe DSL]).
 LaTeX/TikZ output is available where the CLI offers it (UML, C4, Blueprint, most SysML 2 and BPMN diagrams, the Martin
 and Bachman ERM notations); it is not available for UI wireframes. Asking for a format a diagram has no output for returns
 `KUML-MCP-E-RENDER-FORMAT-UNSUPPORTED` with the formats that do work. SysML 2 animation (SMIL) is not part of this tool.

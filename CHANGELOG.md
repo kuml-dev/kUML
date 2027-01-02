@@ -6,6 +6,17 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### UI wireframe models: handbook page
+
+*Added*
+
+- Handbook page `reference/ui-dsl.adoc` for the UI wireframe DSL: elements, dialogs, variants, ids, validation, rendering, current limits and the five reference examples, rendered by the handbook build.
+- Test `UiReferenceExamplesTest`: the five examples validate without findings, give the expected views, and the handbook page stays in sync with them.
+
+*Fixed*
+
+- Handbook architecture page no longer says that UI models cannot be rendered.
+
 ### UI wireframe models: all views in web and desktop
 
 *Added*

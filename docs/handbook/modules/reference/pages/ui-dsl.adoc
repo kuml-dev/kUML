@@ -1,0 +1,421 @@
+= UI wireframe DSL
+:description: Describe screens as structure, validate them (including accessibility rules) and render them as deterministic wireframes.
+
+[NOTE]
+====
+The UI wireframe DSL is not part of a released version yet. It is listed in the "Unreleased" section of the
+changelog (the latest release is 0.60.0), so it needs a build from the current sources. This includes the view lists in
+the web editor and in kUML Desktop.
+====
+
+== What it is for
+
+A UI wireframe model is a *semantic* description of screens: a screen has regions, a form has labelled fields and
+actions, a table has columns and sample rows. You say what a thing means, not where its pixels are. The renderer
+decides how it looks. Because the model is structured, kUML can validate it (structure, states, dialogs and a set of
+accessibility rules) and render it deterministically to SVG or PNG. It is not a pixel editor: you cannot place an
+element at a pixel position or give it its own colour or font.
+
+== Quick start
+
+A script ends in `ui(name, lang, schemaVersion = 1) { screen(...) { ... } }`. `lang` is mandatory and must be a BCP 47
+tag for the language of the texts, for example `"en"` or `"de"`. `schemaVersion` selects the defaults table; `1` is the
+only one.
+
+[source,kotlin]
+----
+ui(name = "Account", lang = "en") {
+    screen(title = "Sign in", id = "sign-in") {
+        region(kind = RegionKind.Content) {
+            form(title = "Welcome back") {
+                field(label = "E-mail", kind = FieldKind.Email, required = true, autocomplete = "username", id = "email")
+                action(label = "Sign in", intent = ActionIntent.Primary)
+            }
+        }
+    }
+}
+----
+
+[source,bash]
+----
+kuml validate sign-in.kuml.kts
+kuml render sign-in.kuml.kts -o sign-in.svg
+----
+
+== Elements
+
+The signatures below are the ones of the DSL. Most blocks also accept `id`, `width`, `height`, `state` and `a11y`;
+those common parameters are left out of the table.
+
+=== Screens and regions
+
+* `screen(title, device, showTitle, id, a11y) { }` adds a screen and returns a handle. `device` is `Device.Desktop`
+  (default) or `Device.Phone`; `showTitle` is `true` by default.
+* `region(kind, label, align, arrange, spacing, padding) { }` is a landmark. `kind` is `RegionKind.Header`,
+  `Navigation`, `Content` or `Footer`. Regions are kept in that order. A screen has exactly one `Content` region and at
+  most one `Header` and one `Footer`; several `Navigation` regions need different labels.
+* Short form: content written directly in `screen { }`, without any `region`, becomes the `Content` region. Mixing
+  direct content with `region(...)` is an error (`UI-STR-002`).
+
+=== Layout
+
+* `row(align, arrange, spacing, padding) { }` and `column(align, arrange, spacing, padding) { }` arrange children
+  horizontally or vertically.
+* `box(align, padding) { }` overlaps its children.
+* `spacer(size)` is empty space (flexible without a `size`), `divider()` a line.
+* `section(title, layout, align, arrange, spacing, padding) { }` is a titled group; `layout` is `SectionLayout.Stack`
+  or `grid(columns)`. `card(title, elevation, align, arrange, spacing, padding) { }` is a boxed group.
+* `width` and `height` take a `UiSize`: `hug` (size of the content), `fill(weight)`, `fixed(Dimension)` (a token
+  from `Xs` to `Xl`) or `fixed(dp)`.
+* `spacing` and `padding` take the tokens `Spacing.None`, `Xs`, `S`, `M`, `L` and `Xl`.
+
+=== Building blocks
+
+[cols="2,3"]
+|===
+| Block | Meaning
+
+| `text(content, style)` | Text; `style` is `TypeStyle.Body` or `Caption`.
+| `icon(name, label)` | Icon. Without a `label` it is decorative.
+| `image(alt, ratio)` | Image stand-in. `alt` must be given; `null` marks it decorative.
+| `placeholder(label, kind, ratio)` | Labelled stand-in for `PlaceholderKind.Image`, `Chart` or `Map`.
+| `stat(label, value, delta, trend)` | Key figure with an optional change and `Trend`.
+| `notice(message, severity, title)` | Message with a `Severity` of `Info`, `Success`, `Warning` or `Error`.
+| `detail(title) { entry(label, value) }` | Read-only label and value pairs.
+| `field(label, kind, required, hint, value, placeholder, autocomplete)` | Input field. `kind` is a `FieldKind`:
+  `Text`, `Secret`, `Email`, `Number`, `Date`, `Multiline`, `Search`, `Choice(options, selection, selected)` or
+  `Toggle(on)`. `autocomplete = null` derives the token from the kind, `""` means no token on purpose.
+| `action(label, intent, emphasis, target, icon)` | Button or link. `intent` is `ActionIntent.Primary`, `Secondary` or
+  `Destructive`; `emphasis` is `ActionEmphasis.Button` or `Link`; `target` is a screen.
+| `chip(label, selectable, icon)` | Chip; only a selectable chip can be `Selected`.
+| `form(title, layout, errorSummary, align, spacing) { }` | Form. `layout` is `FormLayout.Stacked`, `Inline` or
+  `TwoColumn`; `errorSummary` is `ErrorSummary.None` or `Top`.
+| `collection(title, presentation, density, rowTarget) { }` | List, table or cards (`CollectionView`). Inside:
+  `col(header, width, align)`, `sampleRow(cells...)` and the situation slots `whenEmpty { }`, `whenLoading { }`,
+  `whenError { }`.
+| `tabs(label) { tab(label, selected, icon) { } }` | Tabbed content; mark exactly one tab as `selected`.
+|===
+
+=== Which block goes where
+
+Content scopes (regions, sections, cards, rows, columns, boxes, tabs and dialogs) offer all blocks above, with these
+limits (`UI-STR-005`):
+
+* Inside a form there is no `form`, `collection`, `tabs`, `section` or `card`, also not through a `row`, `column` or
+  `box`.
+* A collection slot (`whenEmpty` and the others) takes `text`, `icon`, `image`, `placeholder`, `notice` and `action`.
+* A dialog `footer { }` takes `action` and `text`.
+
+=== Dialogs
+
+`dialog(title, returnFocusTo, initialFocus, actions, closeOnEscape, open, spacing, padding) { }` belongs to a screen,
+next to its regions, not inside one. `returnFocusTo` is an element (`elementRef("id")`) or
+`FocusTarget.ScreenStart`. The buttons go into `footer { }`, at most once. A dialog is closed unless `open = true`.
+
+=== Variants
+
+`variant(name, screenState) { }` shows the same screen in another situation, without copying it:
+
+// kuml-test: skip excerpt of a screen block, not a standalone script
+[source,kotlin]
+----
+variant(name = "Failed") {
+    patch(target = elementRef("email")) { state = UiState.Error(message = "Unknown address") }
+}
+----
+
+A `patch(target)` sets `state`, `open` (a dialog) or `selectedTab` (a tabs block); it must set at least one of them, and
+each target is patched at most once per variant. Which states an element allows depends on the element. The screen
+itself is changed with `screenState`. Variant names are unique per screen. The name `error` is reserved and needs
+`screenState = UiState.Error(message = "...")` (`UI-STA-004`).
+
+=== Ids and references
+
+Every element has an id. If you do not set one, it is derived from the screen id and the labels or titles (for example
+`sign-in.welcome-back.sign-in`), and a collision gets a number (`UI-ID-002`). An explicit id uses lower case letters,
+digits, `_` and `-`. Give every element that you refer to an explicit `id`: derived ids change when a text changes, and
+referring to one in `patch`, `returnFocusTo` or `initialFocus` warns (`UI-ID-004`). Refer to elements with
+`elementRef("id")` and to screens with `screenRef("id")`, or keep the handle that `screen(...)` and the blocks return.
+An unknown reference is an error (`UI-ID-003`).
+
+=== Components
+
+There are only the built-in blocks. The model has no components of your own. To reuse a piece of script, write an
+ordinary Kotlin function, for example an extension function on `ContentScope`; the model contains the expanded blocks.
+
+== Example with a dialog
+
+The variant `Help` opens the dialog. `kuml render reset.kuml.kts` writes three images: `reset.signin.svg` (the screen),
+`reset.signin+help.svg` (the variant: the dialog over the dimmed screen) and `reset.signin@help.svg` (the dialog
+alone).
+
+[source,kotlin,role=ui-checked]
+----
+ui(name = "Password reset", lang = "en") {
+    screen(title = "Sign in", id = "signin") {
+        region(kind = RegionKind.Content) {
+            form(title = "Your account") {
+                field(label = "E-mail", kind = FieldKind.Email, required = true, autocomplete = "username", id = "email")
+                action(label = "Continue", intent = ActionIntent.Primary)
+            }
+            action(label = "Forgot password?", emphasis = ActionEmphasis.Link, id = "forgot")
+        }
+        dialog(title = "Reset password", returnFocusTo = elementRef("forgot"), id = "help") {
+            text(content = "We send a reset link to your e-mail address.")
+            footer {
+                action(label = "Cancel", intent = ActionIntent.Secondary)
+                action(label = "Send link", intent = ActionIntent.Primary)
+            }
+        }
+        variant(name = "Help") { patch(target = elementRef("help")) { open = true } }
+    }
+}
+----
+
+== Five reference examples
+
+The same five scripts are part of the repository tests. Their screen texts are German (`lang = "de"`); they are shown
+unchanged.
+
+[cols="1,3"]
+|===
+| Example | Shows
+
+| <<ex-login>> | Sign-in form with required fields, autocomplete tokens, a link action and an error variant.
+| <<ex-list>> | Table with sample rows, a row target to a second screen and an empty state.
+| <<ex-detail>> | Labelled entries with a primary and a destructive action.
+| <<ex-form>> | Two-column form with an error summary, a hint and two actions.
+| <<ex-dashboard>> | Statistics with trends, a warning notice and a chart placeholder.
+|===
+
+[[ex-login]]
+=== Login
+
+The first image is the screen, the second the variant `Fehler` of the same script.
+
+[source,kuml,name=ui-login,screen=anmelden]
+----
+ui(name = "Konto-Anmeldung", lang = "de") {
+    screen(title = "Anmelden", id = "anmelden") {
+        region(kind = RegionKind.Content) {
+            form(title = "Willkommen zurück", errorSummary = ErrorSummary.Top) {
+                field(label = "E-Mail", kind = FieldKind.Email, required = true, autocomplete = "username", id = "email")
+                field(label = "Passwort", kind = FieldKind.Secret, required = true, autocomplete = "current-password", id = "passwort")
+                action(label = "Anmelden", intent = ActionIntent.Primary)
+                action(label = "Passwort vergessen?", emphasis = ActionEmphasis.Link)
+            }
+        }
+        variant(name = "Fehler") { patch(target = elementRef("email")) { state = UiState.Error(message = "Kein Konto mit dieser Adresse") } }
+    }
+}
+----
+
+[source,kuml,name=ui-login-error,screen=anmelden,variant=Fehler,showsource=false]
+----
+ui(name = "Konto-Anmeldung", lang = "de") {
+    screen(title = "Anmelden", id = "anmelden") {
+        region(kind = RegionKind.Content) {
+            form(title = "Willkommen zurück", errorSummary = ErrorSummary.Top) {
+                field(label = "E-Mail", kind = FieldKind.Email, required = true, autocomplete = "username", id = "email")
+                field(label = "Passwort", kind = FieldKind.Secret, required = true, autocomplete = "current-password", id = "passwort")
+                action(label = "Anmelden", intent = ActionIntent.Primary)
+                action(label = "Passwort vergessen?", emphasis = ActionEmphasis.Link)
+            }
+        }
+        variant(name = "Fehler") { patch(target = elementRef("email")) { state = UiState.Error(message = "Kein Konto mit dieser Adresse") } }
+    }
+}
+----
+
+[[ex-list]]
+=== List
+
+The script has two screens; the image shows `mitglieder`.
+
+[source,kuml,name=ui-list,screen=mitglieder]
+----
+ui(name = "Mitgliederliste", lang = "de") {
+    screen(title = "Mitglied", id = "mitglied") {
+        region(kind = RegionKind.Content) { text(content = "Details des Mitglieds") }
+    }
+    screen(title = "Mitglieder", id = "mitglieder") {
+        region(kind = RegionKind.Header) {
+            row(arrange = MainArrange.SpaceBetween) {
+                text(content = "Mitglieder")
+                action(label = "Neu anlegen", intent = ActionIntent.Primary)
+            }
+        }
+        region(kind = RegionKind.Content) {
+            collection(title = "Alle Mitglieder", presentation = CollectionView.Table, rowTarget = screenRef("mitglied")) {
+                col(header = "Name")
+                col(header = "Landesverband")
+                col(header = "Seit", align = HAlign.End)
+                sampleRow("Anna Beispiel", "Niedersachsen", "2021")
+                sampleRow("Ben Muster", "Bayern", "2023")
+                sampleRow("Cora Test", "Hessen", "2024")
+                whenEmpty { text(content = "Noch keine Mitglieder.") }
+            }
+        }
+    }
+}
+----
+
+[[ex-detail]]
+=== Detail
+
+[source,kuml,name=ui-detail]
+----
+ui(name = "Mitglied-Details", lang = "de") {
+    screen(title = "Anna Beispiel", id = "mitglied") {
+        region(kind = RegionKind.Content) {
+            detail(title = "Stammdaten") {
+                entry(label = "Mitgliedsnummer", value = "10432")
+                entry(label = "Landesverband", value = "Niedersachsen")
+                entry(label = "Mitglied seit", value = "2021-03-01")
+                entry(label = "Beitrag", value = "bezahlt")
+            }
+            row {
+                action(label = "Bearbeiten", intent = ActionIntent.Primary)
+                action(label = "Austritt erfassen", intent = ActionIntent.Destructive)
+            }
+        }
+    }
+}
+----
+
+[[ex-form]]
+=== Form
+
+[source,kuml,name=ui-form]
+----
+ui(name = "Beitrittsformular", lang = "de") {
+    screen(title = "Mitglied werden", id = "beitritt") {
+        region(kind = RegionKind.Content) {
+            form(title = "Ihre Angaben", layout = FormLayout.TwoColumn, errorSummary = ErrorSummary.Top) {
+                field(label = "Vorname", required = true, autocomplete = "given-name")
+                field(label = "Nachname", required = true, autocomplete = "family-name")
+                field(label = "E-Mail", kind = FieldKind.Email, required = true, autocomplete = "email")
+                field(label = "Telefon", hint = "Für Rückfragen", autocomplete = "tel")
+                action(label = "Beitritt absenden", intent = ActionIntent.Primary)
+                action(label = "Abbrechen", intent = ActionIntent.Secondary)
+            }
+        }
+    }
+}
+----
+
+[[ex-dashboard]]
+=== Dashboard
+
+[source,kuml,name=ui-dashboard]
+----
+ui(name = "Vorstandsübersicht", lang = "de") {
+    screen(title = "Übersicht", id = "uebersicht") {
+        region(kind = RegionKind.Content) {
+            row {
+                stat(label = "Mitglieder", value = "1 284", delta = "+12", trend = Trend.Up)
+                stat(label = "Offene Beiträge", value = "37", delta = "-5", trend = Trend.Down)
+                stat(label = "Anträge", value = "4", trend = Trend.Flat)
+            }
+            notice(message = "Die Abstimmung zum Haushalt endet am Freitag.", severity = Severity.Warning)
+            placeholder(label = "Mitgliederentwicklung", kind = PlaceholderKind.Chart, ratio = AspectRatio.R16x9)
+        }
+    }
+}
+----
+
+== Validation
+
+`kuml validate` checks a UI script with the model rules and the layout and theme rules. The findings have a level:
+`ERROR`, `WARN` or `HINT` (hints only with `--verbose`). Errors give exit code `5`, warnings and hints exit `0`. A
+script that does not compile or that the builder refuses (for example an invalid id) exits `3`. The rule families are
+`UI-STR` (structure), `UI-ID` (ids and references), `UI-VOC` (use of blocks), `UI-STA` (states and variants),
+`UI-DLG` (dialogs) and `UI-A11Y` (accessibility); the layout can add `UI-LAY` warnings when rendering. The
+accessibility rules check the listed points only. A clean result does not mean that a UI conforms to WCAG. See
+xref:validate.adoc#_ui_wireframe_models[Validation].
+
+This script has an empty field label, a field outside a form and two primary actions:
+
+// kuml-test: skip invalid on purpose, shows validator findings
+[source,kotlin]
+----
+ui(name = "Broken", lang = "en") {
+    screen(title = "Sign up", id = "signup") {
+        region(kind = RegionKind.Content) {
+            field(label = "", kind = FieldKind.Email)
+            action(label = "Go", intent = ActionIntent.Primary)
+            action(label = "Also go", intent = ActionIntent.Primary)
+        }
+    }
+}
+----
+
+`kuml validate bad.kuml.kts` prints (exit code 5):
+
+[source,text]
+----
+UI validation:
+  ERROR [UI-A11Y-005] screens[signup]/elements[signup.field]: Field "signup.field" has an empty label.
+  WARN  [UI-VOC-011] screens[signup]/elements[signup.field]: Field "signup.field" is not inside a form.
+  WARN  [UI-VOC-013] screens[signup]/elements[signup.also-go]: 2 primary actions in region "signup.content"; use one primary action per scope.
+Validating bad.kuml.kts...
+
+1 violation(s) found. (2 warning(s), see above)
+----
+
+`kuml render` refuses a model with errors, writes nothing and exits `3`.
+
+== Rendering
+
+=== Command line
+
+`kuml render` writes `svg` or `png`. Without `--screen` it writes one image per screen, variant and dialog, named
+`<stem>.<screen>.svg`, `<stem>.<screen>+<variant>.svg` and `<stem>.<screen>@<dialog>.svg` (a model of one plain screen
+gives one file at the `-o` path). `--screen <id>` selects one screen and, with it, `--variant <name>` one variant; `--text-scale 50..400`
+enlarges the text for the layout checks. Details: xref:tooling:cli.adoc#_rendering_ui_diagrams[Rendering UI diagrams].
+
+`kuml dump-json <script> --model-out model.json --diagram-out diagram.json --layout-out layout.json` writes the UI
+model. All three options are needed, but only `model.json` has content; for a UI script the other two files contain
+`{}`.
+
+=== Web editor
+
+`kuml serve` starts the browser editor (see xref:tooling:cli.adoc#_kuml_serve[kuml serve]). It lists every screen,
+variant and dialog of a UI model and shows one at a time. Over HTTP, `POST /api/render` takes the view in the field
+`artefact` and returns the list in `artefacts`.
+
+=== Desktop
+
+kUML Desktop shows the same list beside the preview; the menu *View > UI view* moves through it. See
+xref:tooling:desktop.adoc#_ui_views[UI views].
+
+=== MCP
+
+* `kuml.render` takes `screen`, `variant` and `textScale`. It returns one image (the first screen without `screen`) and
+  has no parameter to select a dialog.
+* `kuml.validate` and `kuml.list_elements` work on UI scripts.
+* `kuml.examples` with `language=ui` returns the examples and an authoring guide; the same guide is the resource
+  `kuml://dsl/reference/ui`.
+* `kuml_desktop_render` of the kUML Desktop MCP server renders the view chosen in the window.
+
+=== Other front ends
+
+* The `[kuml]` AsciiDoc macro takes `screen`, `variant` and `text-scale`; one block gives one image. See
+  xref:tooling:asciidoc.adoc[AsciiDoc].
+* The Gradle tasks `kumlRender` and `kumlValidate` handle UI scripts. See xref:tooling:gradle.adoc[Gradle].
+* `kuml markdown` shows the first screen only. See xref:tooling:markdown.adoc[Markdown].
+
+== Current limits
+
+* There are no flows or navigation semantics between screens. `target` and `rowTarget` are only checked references to a
+  screen; the SVG is static.
+* There is one theme, `wireframe`. The UML themes do not apply.
+* Output is `svg` and `png` only. There is no LaTeX, APNG, WebP or MP4 output.
+* There is no code generation, and `kuml export` does not support UI models.
+* There are no components of your own, no data binding, no real charts (only placeholders), no animation and no
+  translation of texts. There is no slider, radio button or date picker block; a date is a `FieldKind.Date` field.
+* The web editor and the desktop app cannot export all views at once, and the chosen view is not saved. The AI panel of
+  the desktop app shows only the first screen. At most 500 views are listed, and one render run writes at most 500
+  images.
+* The command line has no option to select a dialog. Dialog images come from a run without `--screen`, or you select a
+  variant that sets `open = true` on the dialog.

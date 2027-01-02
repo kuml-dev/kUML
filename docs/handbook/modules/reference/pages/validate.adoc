@@ -114,7 +114,7 @@ validate` and the Gradle plugin do not.
 == UI wireframe models
 
 A script that ends in `ui("...", lang = "...") { screen(...) { ... } }` is validated with the UI rules of
-ADR-0019: the model rules plus the layout and theme rules (default layout, wireframe theme). Findings are printed in a
+ADR-0019 (the language is described in xref:ui-dsl.adoc[UI wireframe DSL]): the model rules plus the layout and theme rules (default layout, wireframe theme). Findings are printed in a
 `UI validation:` section as `ERROR`, `WARN` and (with `--verbose`) `HINT` lines with rule id, path and message, and
 appear in the `structural` JSON section with category `ui`. Errors exit with 5; warnings and hints exit with 0; a
 builder error such as `UI-ID-005` is a script error (exit 3). Texts are sanitized: no control or bidirectional control

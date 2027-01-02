@@ -115,7 +115,7 @@ to its own file using the diagram name as the file stem.
 === Rendering UI diagrams
 
 A script that ends in `ui("...", lang = "...") { screen(...) { ... } }` renders to `svg` or `png`. The model is
-validated first (the rules of `kuml validate`); an error stops the render and nothing is written, warnings go to stderr.
+validated first (the rules of `kuml validate`, see xref:reference:ui-dsl.adoc[UI wireframe DSL]); an error stops the render and nothing is written, warnings go to stderr.
 
 * With `--screen <id>` (and optionally `--variant <name>`) the result is one image, written to exactly the `-o` path.
   A model of one plain screen (no variants, no dialogs) also gives one image.
